@@ -207,7 +207,10 @@ All 11 scenarios were run on an Android emulator (Pixel 8, Android 15) in Expo G
 | W11 | Tap ADD | Alert names that product; nothing is written to the database |
 | W12 | Search preview, ✕, tabs, Back | All still work as in A5 |
 
-The backend checks behind these (queries, filters, `maybeSingle` on an unknown id, the empty category and counts) were run against the live project with the same supabase-js calls on 7 Dec 2026. The on-device run of W1–W12 is still to do.
+All 12 were run on 7 Dec 2026 on an Android emulator (Pixel 8, Android 15) in Expo Go, against the live Supabase project. All passed.
+- **W2, W9, W10:** the rename, price change and test product were made in the SQL Editor, checked in the app, then undone, so the catalogue is back to 6 categories and 17 products.
+- **W3:** Metro was started with `.env` temporarily renamed.
+- **W4:** used emulator airplane mode. Home showed "Couldn't load categories" and the category screen "Couldn't load this category", each with the `UnknownHostException` message.
 
 ## Screenshots
 
@@ -227,6 +230,20 @@ Each pair was taken with that assignment's tag checked out, so it shows the app 
 |---|---|---|---|
 | <img src="docs/screenshots/a5-flatlist.png" width="180"> | <img src="docs/screenshots/a5-empty.png" width="180"> | <img src="docs/screenshots/a5-not-found.png" width="180"> | <img src="docs/screenshots/explore-tab.png" width="180"> |
 | 2-column FlatList | Empty category | Unknown ID | Campus info |
+
+Week 3 screenshots were taken on the live Supabase build (the final code; Home didn't change between A9 and A10).
+
+| Assignment 9 | | | |
+|---|---|---|---|
+| <img src="docs/screenshots/a9-home-live.png" width="180"> | <img src="docs/screenshots/a9-home-renamed.png" width="180"> | <img src="docs/screenshots/a9-network-error.png" width="180"> | <img src="docs/screenshots/a9-not-configured.png" width="180"> |
+| Categories from Supabase | Renamed in the DB → "Water Bottles", no code change | Request error (airplane mode) | No `.env` |
+
+| Assignment 10 | | | |
+|---|---|---|---|
+| <img src="docs/screenshots/a10-odd-grid.png" width="180"> | <img src="docs/screenshots/a10-live-update.png" width="180"> | <img src="docs/screenshots/a10-empty.png" width="180"> | <img src="docs/screenshots/a10-not-found.png" width="180"> |
+| 5 Stationery items, last card half-width | New product + new price from the DB | Valid empty category | `/category/999` |
+| <img src="docs/screenshots/a10-add-alert.png" width="180"> | <img src="docs/screenshots/a10-snacks.png" width="180"> | <img src="docs/screenshots/a10-network-error.png" width="180"> | <img src="docs/screenshots/a10-explore-live.png" width="180"> |
+| ADD placeholder alert | Snacks (3, odd) | Request error | Live counts |
 
 ## Milestones
 
