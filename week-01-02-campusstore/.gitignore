@@ -51,3 +51,6 @@ AGENTS.md
 
 # editor
 .vscode/
+
+# supabase project url + publishable key (see .env.example)
+.env
