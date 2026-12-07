@@ -1,0 +1,97 @@
+### GET all categories
+GET {{SUPABASE_URL}}/rest/v1/category?select=id,name&order=id.asc
+apikey: sb_publishable_***REDACTED***
+[{"id":1,"name":"Stationery"}, 
+ {"id":2,"name":"Snacks"}, 
+ {"id":3,"name":"Study Gear"}, 
+ {"id":4,"name":"Bottles"}, 
+ {"id":5,"name":"Room Essentials"}, 
+ {"id":6,"name":"Textbooks"}]
+HTTP 200
+
+### GET all products
+GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,price&order=id.asc
+apikey: sb_publishable_***REDACTED***
+[{"id":1,"name":"Spiral Notebook A5 Ruled","category_id":1,"price":60.00}, 
+ {"id":2,"name":"Colour Pencils","category_id":1,"price":120.00}, 
+ {"id":3,"name":"Fountain Pen and Notepad Set","category_id":1,"price":180.00}, 
+ {"id":4,"name":"Gel Pen Pack","category_id":1,"price":90.00}, 
+ {"id":5,"name":"Chocolate Bar Combo","category_id":2,"price":150.00}, 
+ {"id":6,"name":"Baked Cheese Chips","category_id":2,"price":30.00}, 
+ {"id":7,"name":"Roasted Peanuts","category_id":2,"price":40.00}, 
+ {"id":8,"name":"Wireless Mouse","category_id":3,"price":499.00}, 
+ {"id":9,"name":"Scientific Calculator","category_id":3,"price":650.00}, 
+ {"id":10,"name":"USB-C Charging Cable","category_id":3,"price":249.00}, 
+ {"id":11,"name":"Insulated Steel Bottle","category_id":4,"price":649.00}, 
+ {"id":12,"name":"Mineral Water","category_id":4,"price":20.00}, 
+ {"id":13,"name":"Sports Sipper Bottle","category_id":4,"price":299.00}, 
+ {"id":14,"name":"Canvas Tote Bag","category_id":5,"price":199.00}, 
+ {"id":15,"name":"LED Desk Lamp","category_id":5,"price":399.00}, 
+ {"id":16,"name":"Extension Board","category_id":5,"price":449.00}, 
+ {"id":17,"name":"Highlighter Set","category_id":1,"price":75.00}]
+HTTP 200
+
+### GET products in Stationery (category_id=1)
+GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,price&category_id=eq.1&order=id.asc
+apikey: sb_publishable_***REDACTED***
+[{"id":1,"name":"Spiral Notebook A5 Ruled","price":60.00}, 
+ {"id":2,"name":"Colour Pencils","price":120.00}, 
+ {"id":3,"name":"Fountain Pen and Notepad Set","price":180.00}, 
+ {"id":4,"name":"Gel Pen Pack","price":90.00}, 
+ {"id":17,"name":"Highlighter Set","price":75.00}]
+HTTP 200
+
+### GET products under 100, cheapest first
+GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc
+apikey: sb_publishable_***REDACTED***
+[{"id":12,"name":"Mineral Water","price":20.00}, 
+ {"id":6,"name":"Baked Cheese Chips","price":30.00}, 
+ {"id":7,"name":"Roasted Peanuts","price":40.00}, 
+ {"id":1,"name":"Spiral Notebook A5 Ruled","price":60.00}, 
+ {"id":17,"name":"Highlighter Set","price":75.00}, 
+ {"id":4,"name":"Gel Pen Pack","price":90.00}]
+HTTP 200
+
+### PATCH Highlighter Set price to its current value (guest key, expect denied)
+PATCH {{SUPABASE_URL}}/rest/v1/products?id=eq.17
+apikey: sb_publishable_***REDACTED***
+body: {"price": 75}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT UPDATE ON public.products TO anon;","message":"permission denied for table products"}
+HTTP 401
+
+### POST a new product (guest key, expect denied)
+POST {{SUPABASE_URL}}/rest/v1/products
+apikey: sb_publishable_***REDACTED***
+body: {"name":"Free Stuff","category_id":1,"quantity":"1","price":0,"image":"https://placehold.co/300x300/png"}
+{"code":"42501","details":null,"hint":"Grant the required privileges to the current role with: GRANT INSERT ON public.products TO anon;","message":"permission denied for table products"}
+HTTP 401
+
+### GET product 17 after the denied writes (unchanged)
+GET {{SUPABASE_URL}}/rest/v1/products?select=id,name,price&id=eq.17
+apikey: sb_publishable_***REDACTED***
+[{"id":17,"name":"Highlighter Set","price":75.00}]
+HTTP 200
+
+### (SQL Editor, privileged) UPDATE public.products SET is_available = false WHERE id = 17 -> 1 row, is_available false
+
+### GET Stationery while Highlighter Set is_available = false
+GET {{SUPABASE_URL}}/rest/v1/products?select=id,name&category_id=eq.1&order=id.asc
+apikey: sb_publishable_***REDACTED***
+[{"id":1,"name":"Spiral Notebook A5 Ruled"}, 
+ {"id":2,"name":"Colour Pencils"}, 
+ {"id":3,"name":"Fountain Pen and Notepad Set"}, 
+ {"id":4,"name":"Gel Pen Pack"}]
+HTTP 200
+
+### (SQL Editor, privileged) UPDATE public.products SET is_available = true WHERE id = 17 -> restored
+
+### GET Stationery after restoring is_available = true
+GET {{SUPABASE_URL}}/rest/v1/products?select=id,name&category_id=eq.1&order=id.asc
+apikey: sb_publishable_***REDACTED***
+[{"id":1,"name":"Spiral Notebook A5 Ruled"}, 
+ {"id":2,"name":"Colour Pencils"}, 
+ {"id":3,"name":"Fountain Pen and Notepad Set"}, 
+ {"id":4,"name":"Gel Pen Pack"}, 
+ {"id":17,"name":"Highlighter Set"}]
+HTTP 200
+

@@ -1,0 +1,306 @@
+/******** QUERY *********/
+INSERT INTO public.category (name, image)
+VALUES ('Constraint Test', 'https://placehold.co/300x300/png?text=Test')
+RETURNING id, name, created_at;
+/************************/
+
+ id |      name       |          created_at           
+----+-----------------+-------------------------------
+  7 | Constraint Test | 2026-12-07 16:19:03.473838+00
+(1 row)
+
+INSERT 0 1
+/******** QUERY *********/
+DELETE FROM public.category WHERE name = 'Constraint Test';
+/************************/
+
+DELETE 1
+/******** QUERY *********/
+INSERT INTO public.products (name, category_id, quantity, price, image)
+SELECT 'Bad Price Pen', id, '1 pc', -10, 'https://placehold.co/300x300/png?text=Pen'
+FROM public.category ORDER BY id LIMIT 1;
+/************************/
+
+/******** QUERY *********/
+INSERT INTO public.products (name, category_id, quantity, price, image)
+VALUES ('Orphan Pen', 999999, '1 pc', 10, 'https://placehold.co/300x300/png?text=Pen');
+/************************/
+
+/******** QUERY *********/
+INSERT INTO public.category (name, image)
+VALUES (NULL, 'https://placehold.co/300x300/png?text=Test');
+/************************/
+
+/******** QUERY *********/
+INSERT INTO public.category (name, image)
+VALUES ('Snacks', 'https://placehold.co/300x300/png?text=Test');
+/************************/
+
+/******** QUERY *********/
+DELETE FROM public.category WHERE name = 'Snacks';
+/************************/
+
+/******** QUERY *********/
+SELECT id, name, image FROM public.category ORDER BY id;
+/************************/
+
+ id |      name       |                               image                                
+----+-----------------+--------------------------------------------------------------------
+  1 | Stationery      | https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?w=300
+  2 | Snacks          | https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=300
+  3 | Study Gear      | https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=300
+  4 | Bottles         | https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=300
+  5 | Room Essentials | https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=300
+  6 | Textbooks       | https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=300
+(6 rows)
+
+/******** QUERY *********/
+SELECT id, name, category_id, quantity, price FROM public.products ORDER BY id;
+/************************/
+
+ id |             name             | category_id | quantity  | price  
+----+------------------------------+-------------+-----------+--------
+  1 | Spiral Notebook A5 Ruled     |           1 | 160 pages |  60.00
+  2 | Colour Pencils               |           1 | 12 pcs    | 120.00
+  3 | Fountain Pen and Notepad Set |           1 | 1 set     | 180.00
+  4 | Gel Pen Pack                 |           1 | 10 pcs    |  90.00
+  5 | Chocolate Bar Combo          |           2 | 5 bars    | 150.00
+  6 | Baked Cheese Chips           |           2 | 60 g      |  30.00
+  7 | Roasted Peanuts              |           2 | 100 g     |  40.00
+  8 | Wireless Mouse               |           3 | 1 pc      | 499.00
+  9 | Scientific Calculator        |           3 | 1 pc      | 650.00
+ 10 | USB-C Charging Cable         |           3 | 1 m       | 249.00
+ 11 | Insulated Steel Bottle       |           4 | 750 ml    | 649.00
+ 12 | Mineral Water                |           4 | 1 L       |  20.00
+ 13 | Sports Sipper Bottle         |           4 | 500 ml    | 299.00
+ 14 | Canvas Tote Bag              |           5 | 1 pc      | 199.00
+ 15 | LED Desk Lamp                |           5 | 1 pc      | 399.00
+ 16 | Extension Board              |           5 | 4 sockets | 449.00
+ 17 | Highlighter Set              |           1 | 5 colours |  75.00
+(17 rows)
+
+/******** QUERY *********/
+SELECT id, name, quantity, price
+FROM public.products
+WHERE category_id = (SELECT id FROM public.category WHERE name = 'Stationery')
+ORDER BY id;
+/************************/
+
+ id |             name             | quantity  | price  
+----+------------------------------+-----------+--------
+  1 | Spiral Notebook A5 Ruled     | 160 pages |  60.00
+  2 | Colour Pencils               | 12 pcs    | 120.00
+  3 | Fountain Pen and Notepad Set | 1 set     | 180.00
+  4 | Gel Pen Pack                 | 10 pcs    |  90.00
+ 17 | Highlighter Set              | 5 colours |  75.00
+(5 rows)
+
+/******** QUERY *********/
+SELECT id, name, price FROM public.products WHERE name ILIKE '%BOTTLE%';
+/************************/
+
+ id |          name          | price  
+----+------------------------+--------
+ 11 | Insulated Steel Bottle | 649.00
+ 13 | Sports Sipper Bottle   | 299.00
+(2 rows)
+
+/******** QUERY *********/
+SELECT id, name, price FROM public.products WHERE price < 100 ORDER BY price;
+/************************/
+
+ id |           name           | price 
+----+--------------------------+-------
+ 12 | Mineral Water            | 20.00
+  6 | Baked Cheese Chips       | 30.00
+  7 | Roasted Peanuts          | 40.00
+  1 | Spiral Notebook A5 Ruled | 60.00
+ 17 | Highlighter Set          | 75.00
+  4 | Gel Pen Pack             | 90.00
+(6 rows)
+
+/******** QUERY *********/
+SELECT id, name, price FROM public.products ORDER BY price ASC, name;
+/************************/
+
+ id |             name             | price  
+----+------------------------------+--------
+ 12 | Mineral Water                |  20.00
+  6 | Baked Cheese Chips           |  30.00
+  7 | Roasted Peanuts              |  40.00
+  1 | Spiral Notebook A5 Ruled     |  60.00
+ 17 | Highlighter Set              |  75.00
+  4 | Gel Pen Pack                 |  90.00
+  2 | Colour Pencils               | 120.00
+  5 | Chocolate Bar Combo          | 150.00
+  3 | Fountain Pen and Notepad Set | 180.00
+ 14 | Canvas Tote Bag              | 199.00
+ 10 | USB-C Charging Cable         | 249.00
+ 13 | Sports Sipper Bottle         | 299.00
+ 15 | LED Desk Lamp                | 399.00
+ 16 | Extension Board              | 449.00
+  8 | Wireless Mouse               | 499.00
+ 11 | Insulated Steel Bottle       | 649.00
+  9 | Scientific Calculator        | 650.00
+(17 rows)
+
+/******** QUERY *********/
+SELECT p.id, p.name, p.price, c.name AS category_name
+FROM public.products AS p
+JOIN public.category AS c ON c.id = p.category_id
+ORDER BY c.name, p.name;
+/************************/
+
+ id |             name             | price  |  category_name  
+----+------------------------------+--------+-----------------
+ 11 | Insulated Steel Bottle       | 649.00 | Bottles
+ 12 | Mineral Water                |  20.00 | Bottles
+ 13 | Sports Sipper Bottle         | 299.00 | Bottles
+ 14 | Canvas Tote Bag              | 199.00 | Room Essentials
+ 16 | Extension Board              | 449.00 | Room Essentials
+ 15 | LED Desk Lamp                | 399.00 | Room Essentials
+  6 | Baked Cheese Chips           |  30.00 | Snacks
+  5 | Chocolate Bar Combo          | 150.00 | Snacks
+  7 | Roasted Peanuts              |  40.00 | Snacks
+  2 | Colour Pencils               | 120.00 | Stationery
+  3 | Fountain Pen and Notepad Set | 180.00 | Stationery
+  4 | Gel Pen Pack                 |  90.00 | Stationery
+ 17 | Highlighter Set              |  75.00 | Stationery
+  1 | Spiral Notebook A5 Ruled     |  60.00 | Stationery
+  9 | Scientific Calculator        | 650.00 | Study Gear
+ 10 | USB-C Charging Cable         | 249.00 | Study Gear
+  8 | Wireless Mouse               | 499.00 | Study Gear
+(17 rows)
+
+/******** QUERY *********/
+SELECT c.name, COUNT(p.id) AS total_products
+FROM public.category AS c
+LEFT JOIN public.products AS p ON p.category_id = c.id
+GROUP BY c.id, c.name
+ORDER BY c.id;
+/************************/
+
+      name       | total_products 
+-----------------+----------------
+ Stationery      |              5
+ Snacks          |              3
+ Study Gear      |              3
+ Bottles         |              3
+ Room Essentials |              3
+ Textbooks       |              0
+(6 rows)
+
+/******** QUERY *********/
+UPDATE public.products
+SET image = 'https://images.unsplash.com/photo-1517842645767-c639042777db?w=300'
+WHERE name = 'Gel Pen Pack'
+  AND category_id = (SELECT id FROM public.category WHERE name = 'Stationery')
+RETURNING id, name, image;
+/************************/
+
+ id |     name     |                               image                                
+----+--------------+--------------------------------------------------------------------
+  4 | Gel Pen Pack | https://images.unsplash.com/photo-1517842645767-c639042777db?w=300
+(1 row)
+
+UPDATE 1
+/******** QUERY *********/
+SELECT id, name, image FROM public.products WHERE name = 'Gel Pen Pack';
+/************************/
+
+ id |     name     |                               image                                
+----+--------------+--------------------------------------------------------------------
+  4 | Gel Pen Pack | https://images.unsplash.com/photo-1517842645767-c639042777db?w=300
+(1 row)
+
+/******** QUERY *********/
+SELECT tablename, policyname, roles, cmd, qual
+FROM pg_policies
+WHERE schemaname = 'public' AND tablename IN ('category', 'products');
+/************************/
+
+ tablename | policyname | roles | cmd | qual 
+-----------+------------+-------+-----+------
+(0 rows)
+
+/******** QUERY *********/
+REVOKE ALL PRIVILEGES ON TABLE public.category, public.products
+FROM PUBLIC, anon, authenticated;
+/************************/
+
+REVOKE
+/******** QUERY *********/
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+/************************/
+
+GRANT
+/******** QUERY *********/
+GRANT SELECT ON TABLE public.category, public.products TO anon, authenticated;
+/************************/
+
+GRANT
+/******** QUERY *********/
+ALTER TABLE public.category ENABLE ROW LEVEL SECURITY;
+/************************/
+
+ALTER TABLE
+/******** QUERY *********/
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+/************************/
+
+ALTER TABLE
+/******** QUERY *********/
+CREATE POLICY "Anyone can read categories"
+ON public.category FOR SELECT TO anon, authenticated
+USING (true);
+/************************/
+
+CREATE POLICY
+/******** QUERY *********/
+CREATE POLICY "Anyone can read available products"
+ON public.products FOR SELECT TO anon, authenticated
+USING (is_available = true);
+/************************/
+
+CREATE POLICY
+/******** QUERY *********/
+SELECT tablename, rowsecurity FROM pg_tables
+WHERE schemaname = 'public' AND tablename IN ('category', 'products');
+/************************/
+
+ tablename | rowsecurity 
+-----------+-------------
+ category  | t
+ products  | t
+(2 rows)
+
+/******** QUERY *********/
+SELECT tablename, policyname, roles, cmd, qual
+FROM pg_policies
+WHERE schemaname = 'public' AND tablename IN ('category', 'products');
+/************************/
+
+ tablename |             policyname             |        roles         |  cmd   |         qual          
+-----------+------------------------------------+----------------------+--------+-----------------------
+ category  | Anyone can read categories         | {anon,authenticated} | SELECT | true
+ products  | Anyone can read available products | {anon,authenticated} | SELECT | (is_available = true)
+(2 rows)
+
+/******** QUERY *********/
+SELECT role_name, table_name,
+  has_table_privilege(role_name, table_name, 'SELECT') AS can_read,
+  has_table_privilege(role_name, table_name, 'INSERT') AS can_insert,
+  has_table_privilege(role_name, table_name, 'UPDATE') AS can_update,
+  has_table_privilege(role_name, table_name, 'DELETE') AS can_delete
+FROM (VALUES ('anon'), ('authenticated')) AS r(role_name)
+CROSS JOIN (VALUES ('public.category'), ('public.products')) AS t(table_name);
+/************************/
+
+   role_name   |   table_name    | can_read | can_insert | can_update | can_delete 
+---------------+-----------------+----------+------------+------------+------------
+ anon          | public.category | t        | f          | f          | f
+ anon          | public.products | t        | f          | f          | f
+ authenticated | public.category | t        | f          | f          | f
+ authenticated | public.products | t        | f          | f          | f
+(4 rows)
+
