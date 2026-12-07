@@ -11,7 +11,7 @@ export const products: Product[] = [
   // Stationery
   {
     id: 'p1',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Spiral Notebook A5 Ruled',
     price: 60,
     quantity: '160 pages',
@@ -19,7 +19,7 @@ export const products: Product[] = [
   },
   {
     id: 'p2',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Colour Pencils',
     price: 120,
     quantity: '12 pcs',
@@ -27,7 +27,7 @@ export const products: Product[] = [
   },
   {
     id: 'p3',
-    categoryId: 'stationery',
+    categoryId: '1',
     name: 'Fountain Pen and Notepad Set',
     price: 180,
     quantity: '1 set',
@@ -37,7 +37,7 @@ export const products: Product[] = [
   // Snacks
   {
     id: 'p4',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Chocolate Bar Combo',
     price: 150,
     quantity: '5 bars',
@@ -45,7 +45,7 @@ export const products: Product[] = [
   },
   {
     id: 'p5',
-    categoryId: 'snacks',
+    categoryId: '2',
     name: 'Baked Cheese Chips',
     price: 30,
     quantity: '60 g',
@@ -55,7 +55,7 @@ export const products: Product[] = [
   // Study gear
   {
     id: 'p6',
-    categoryId: 'study-gear',
+    categoryId: '3',
     name: 'Wireless Mouse',
     price: 499,
     quantity: '1 pc',
@@ -63,7 +63,7 @@ export const products: Product[] = [
   },
   {
     id: 'p7',
-    categoryId: 'study-gear',
+    categoryId: '3',
     name: 'Scientific Calculator',
     price: 650,
     quantity: '1 pc',
@@ -73,7 +73,7 @@ export const products: Product[] = [
   // Bottles
   {
     id: 'p8',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Insulated Steel Bottle',
     price: 649,
     quantity: '750 ml',
@@ -81,7 +81,7 @@ export const products: Product[] = [
   },
   {
     id: 'p9',
-    categoryId: 'bottles',
+    categoryId: '4',
     name: 'Mineral Water',
     price: 20,
     quantity: '1 L',
@@ -91,7 +91,7 @@ export const products: Product[] = [
   // Room essentials
   {
     id: 'p10',
-    categoryId: 'room',
+    categoryId: '5',
     name: 'Canvas Tote Bag',
     price: 199,
     quantity: '1 pc',
@@ -99,7 +99,7 @@ export const products: Product[] = [
   },
   {
     id: 'p11',
-    categoryId: 'room',
+    categoryId: '5',
     name: 'LED Desk Lamp',
     price: 399,
     quantity: '1 pc',
