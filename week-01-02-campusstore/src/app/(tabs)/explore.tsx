@@ -1,8 +1,8 @@
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { categories } from '@/data/categories';
-import { products } from '@/data/products';
+import { supabase } from '../../../utils/supabase';
 
 const storeInfo = [
   { label: 'Location', value: 'Ground floor, Hostel Block C' },
@@ -11,6 +11,30 @@ const storeInfo = [
 ];
 
 export default function ExploreScreen() {
+  // null = not loaded (or failed); the stat shows a dash instead of a wrong number.
+  const [counts, setCounts] = useState<{ categories: number; products: number } | null>(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+
+    // head: true asks only for the row count, not the rows themselves.
+    Promise.all([
+      supabase.from('category').select('id', { count: 'exact', head: true }),
+      supabase.from('products').select('id', { count: 'exact', head: true }),
+    ]).then(([categoryResult, productResult]) => {
+      if (!active || categoryResult.error || productResult.error) return;
+      setCounts({
+        categories: categoryResult.count ?? 0,
+        products: productResult.count ?? 0,
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -22,11 +46,11 @@ export default function ExploreScreen() {
 
         <View style={styles.statsRow}>
           <View style={styles.stat}>
-            <Text style={styles.statNumber}>{categories.length}</Text>
+            <Text style={styles.statNumber}>{counts ? counts.categories : '–'}</Text>
             <Text style={styles.statLabel}>categories</Text>
           </View>
           <View style={styles.stat}>
-            <Text style={styles.statNumber}>{products.length}</Text>
+            <Text style={styles.statNumber}>{counts ? counts.products : '–'}</Text>
             <Text style={styles.statLabel}>products</Text>
           </View>
         </View>
