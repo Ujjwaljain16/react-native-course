@@ -1,0 +1,14 @@
+# dependencies
+node_modules/
+
+# claude code and ai agent instructions
+.claude/
+CLAUDE.md
+AGENTS.md
+
+# editor
+.vscode/
+
+# os
+.DS_Store
+Thumbs.db
