@@ -6,10 +6,24 @@ A campus-essentials browsing app built with Expo (SDK 58), React Native and Type
 
 ```bash
 npm install
-npx expo start
+cp .env.example .env     # then fill in your own project URL + publishable key
+npx expo start -c
 ```
 
 Press `a` for the Android emulator, or scan the QR code with Expo Go.
+
+`.env` needs two values from Supabase → Project Settings → API keys:
+
+```env
+EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+```
+
+- **Publishable key only.** Never put the `sb_secret_` / service-role key or the database password in the app.
+- **`.env` is gitignored.** Expo inlines `EXPO_PUBLIC_*` values when it bundles, so restart with `-c` after changing them.
+- **If `.env` is missing,** the screens show a "Supabase is not configured" message instead of crashing.
+
+To set up a fresh database, run `database/schema.sql`, `database/seed.sql` and `database/permissions.sql` in the Supabase SQL Editor, in that order.
 
 ## Navigation flow
 
@@ -210,3 +224,11 @@ Each pair was taken with that assignment's tag checked out, so it shows the app 
 - Guest-key requests (`database/api-tests.txt`, key redacted): GET categories, GET products, filter by `category_id`, `price=lt.100&order=price.asc` all return 200
 - A no-op PATCH of a price and a POST with the guest key both return `401 permission denied`, and the price is unchanged afterwards
 - Setting a product's `is_available` to false hides it from guest reads, and restoring it brings it back
+
+### Assignment 9: Expo + live Home categories
+- Added `@supabase/supabase-js`. `utils/supabase.ts` builds the client from `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY`, or exports `null` when they're missing
+- `Category` moved to `src/types/category.ts`
+- Home fetches `category` (`select('id,name,image')`) once per mount in `useEffect`, converts the numeric ids to strings, and ignores a response that arrives after unmount
+- Home shows separate loading, error (including "not configured") and empty-catalogue states; the grid is still `CategoryCard`s built from fetched state, with no local fallback
+- Search preview, clear button, tabs and category navigation are unchanged
+- **Known limitation at this checkpoint:** the category screen still reads local products. Its local ids were changed to `1`–`6` to match the seeded database ids, so navigation from live categories still works. A10 removes the local data
