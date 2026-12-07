@@ -1,32 +1,131 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
-import { categories } from '@/data/categories';
-import { products, type Product } from '@/data/products';
+import type { Category } from '@/types/category';
+import type { Product } from '@/types/product';
+import { NOT_CONFIGURED_MESSAGE, supabase } from '../../../utils/supabase';
+
+// What one finished load produced. Tagged with the route id it belongs to, so
+// a result for a previous category is never shown for the current one.
+type LoadResult = {
+  forId: string;
+  category: Category | null;
+  products: Product[];
+  error: string;
+};
+
+type GridCell = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const category = categories.find((item) => item.id === id);
-  const categoryProducts = products.filter((product) => product.categoryId === id);
+  // A non-numeric id can't match a bigint primary key; treat it as not found
+  // instead of sending a query that Postgres would reject with a type error.
+  const isValidId = typeof id === 'string' && /^\d+$/.test(id);
+
+  const [result, setResult] = useState<LoadResult | null>(null);
+
+  useEffect(() => {
+    if (!supabase || !isValidId) return;
+    const client = supabase;
+    let active = true;
+
+    async function load() {
+      const [categoryResult, productResult] = await Promise.all([
+        client.from('category').select('id,name,image').eq('id', id).maybeSingle(),
+        client
+          .from('products')
+          .select('id,name,image,category_id,quantity,price')
+          .eq('category_id', id)
+          .order('id', { ascending: true }),
+      ]);
+      if (!active) return;
+
+      if (categoryResult.error || productResult.error) {
+        const message = categoryResult.error
+          ? `Category: ${categoryResult.error.message}`
+          : `Products: ${productResult.error?.message}`;
+        setResult({ forId: id, category: null, products: [], error: message });
+        return;
+      }
+
+      const row = categoryResult.data;
+      setResult({
+        forId: id,
+        category: row ? { id: String(row.id), name: row.name, image: row.image } : null,
+        products: (productResult.data ?? []).map((item) => ({
+          id: String(item.id),
+          name: item.name,
+          image: item.image,
+          category_id: String(item.category_id),
+          quantity: item.quantity,
+          price: Number(item.price),
+        })),
+        error: '',
+      });
+    }
+
+    load().catch((err: unknown) => {
+      if (active) {
+        setResult({
+          forId: id,
+          category: null,
+          products: [],
+          error: err instanceof Error ? err.message : 'Network request failed',
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [id, isValidId]);
 
   const handleAdd = (product: Product) => {
     Alert.alert('Coming soon', `${product.name} — cart is coming soon!`);
   };
 
-  if (!category) {
+  if (!supabase) {
+    return <ErrorState message={NOT_CONFIGURED_MESSAGE} />;
+  }
+
+  if (!isValidId) {
+    return <NotFound id={id} />;
+  }
+
+  const current = result?.forId === id ? result : null;
+
+  if (!current) {
     return (
-      <SafeAreaView style={styles.notFound} edges={['bottom']}>
+      <SafeAreaView style={styles.centered} edges={['bottom']}>
         <Stack.Screen options={{ title: 'Category' }} />
-        <Text style={styles.notFoundIcon}>🚫</Text>
-        <Text style={styles.notFoundTitle}>Category not found</Text>
-        <Text style={styles.notFoundText}>
-          There&apos;s no category with ID &quot;{id}&quot;. Go back and pick one
-          from the home screen.
-        </Text>
+        <ActivityIndicator size="large" color="#1E3A8A" />
+        <Text style={styles.loadingText}>Loading products...</Text>
       </SafeAreaView>
     );
+  }
+
+  if (current.error) {
+    return <ErrorState message={current.error} />;
+  }
+
+  if (!current.category) {
+    return <NotFound id={id} />;
+  }
+
+  const category = current.category;
+  const categoryProducts = current.products;
+
+  // The spacer exists only in the UI list, so an odd last card keeps half
+  // width. It is never a product and never counted.
+  const gridItems: GridCell[] = categoryProducts.map((product) => ({
+    key: `product-${product.id}`,
+    product,
+  }));
+  if (gridItems.length % 2 !== 0) {
+    gridItems.push({ key: 'empty-cell', product: null });
   }
 
   return (
@@ -34,12 +133,12 @@ export default function CategoryScreen() {
       <Stack.Screen options={{ title: category.name }} />
 
       <FlatList
-        data={categoryProducts}
-        keyExtractor={(item) => item.id}
+        data={gridItems}
+        keyExtractor={(item) => item.key}
         numColumns={2}
         renderItem={({ item }) => (
           <View style={styles.cell}>
-            <ProductCard product={item} onAdd={handleAdd} />
+            {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
           </View>
         )}
         columnWrapperStyle={styles.row}
@@ -67,6 +166,31 @@ export default function CategoryScreen() {
   );
 }
 
+function NotFound({ id }: { id: string | undefined }) {
+  return (
+    <SafeAreaView style={styles.notFound} edges={['bottom']}>
+      <Stack.Screen options={{ title: 'Category' }} />
+      <Text style={styles.notFoundIcon}>🚫</Text>
+      <Text style={styles.notFoundTitle}>Category not found</Text>
+      <Text style={styles.notFoundText}>
+        There&apos;s no category with ID &quot;{id}&quot;. Go back and pick one
+        from the home screen.
+      </Text>
+    </SafeAreaView>
+  );
+}
+
+function ErrorState({ message }: { message: string }) {
+  return (
+    <SafeAreaView style={styles.centered} edges={['bottom']}>
+      <Stack.Screen options={{ title: 'Category' }} />
+      <Text style={styles.notFoundIcon}>⚠️</Text>
+      <Text style={styles.errorTitle}>Couldn&apos;t load this category</Text>
+      <Text style={styles.errorText}>{message}</Text>
+    </SafeAreaView>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -77,12 +201,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   row: {
-    justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 12,
   },
-  // A fixed width (not flex: 1) keeps a lone last card half-width on odd counts.
+  // flex: 1 + minWidth: 0 splits each row evenly; the spacer cell fills the
+  // second slot of an odd last row so the real card doesn't stretch.
   cell: {
-    width: '48%',
+    flex: 1,
+    minWidth: 0,
   },
   header: {
     marginBottom: 16,
@@ -96,6 +222,30 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#475569',
     marginTop: 4,
+  },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: '#F8FAFC',
+  },
+  loadingText: {
+    fontSize: 14,
+    color: '#475569',
+    marginTop: 12,
+  },
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#B91C1C',
+    marginTop: 12,
+  },
+  errorText: {
+    fontSize: 14,
+    color: '#7F1D1D',
+    textAlign: 'center',
+    marginTop: 8,
   },
   empty: {
     flex: 1,
