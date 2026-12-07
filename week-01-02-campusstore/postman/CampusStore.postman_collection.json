@@ -1,0 +1,64 @@
+{
+  "info": {
+    "name": "CampusStore Data API",
+    "description": "Read-only catalogue checks with the publishable (guest) key. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in a Postman environment; never commit real values.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      { "key": "key", "value": "apikey", "type": "string" },
+      { "key": "value", "value": "{{SUPABASE_PUBLISHABLE_KEY}}", "type": "string" },
+      { "key": "in", "value": "header", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "SUPABASE_URL", "value": "" },
+    { "key": "SUPABASE_PUBLISHABLE_KEY", "value": "" },
+    { "key": "CATEGORY_ID", "value": "1" },
+    { "key": "PRODUCT_ID", "value": "1" },
+    { "key": "PRODUCT_PRICE", "value": "60" }
+  ],
+  "item": [
+    {
+      "name": "GET all categories",
+      "request": {
+        "method": "GET",
+        "url": "{{SUPABASE_URL}}/rest/v1/category?select=id,name,image&order=id.asc"
+      }
+    },
+    {
+      "name": "GET all products",
+      "request": {
+        "method": "GET",
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,category_id,quantity,price,image&order=id.asc"
+      }
+    },
+    {
+      "name": "GET products in one category",
+      "request": {
+        "method": "GET",
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&category_id=eq.{{CATEGORY_ID}}"
+      }
+    },
+    {
+      "name": "GET products under 100, cheapest first",
+      "request": {
+        "method": "GET",
+        "url": "{{SUPABASE_URL}}/rest/v1/products?select=id,name,price&price=lt.100&order=price.asc"
+      }
+    },
+    {
+      "name": "PATCH price with guest key (expect denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Prefer", "value": "return=representation" }
+        ],
+        "body": { "mode": "raw", "raw": "{ \"price\": {{PRODUCT_PRICE}} }" },
+        "url": "{{SUPABASE_URL}}/rest/v1/products?id=eq.{{PRODUCT_ID}}"
+      }
+    }
+  ]
+}
