@@ -70,6 +70,44 @@ type ProductCardProps = { product: Product; onAdd: (product: Product) => void };
 
 Data: 6 categories and 11 products. Stationery, Snacks, Study Gear, Bottles and Room Essentials each have at least 2 products. Textbooks deliberately has none, to show the empty state.
 
+## Backend (Supabase / PostgreSQL)
+
+From Week 3 the catalogue moves to a Supabase project, so the campus shop can edit it without shipping a new app. The SQL lives in [`database/`](database). Test evidence is in [`database/RESULTS.md`](database/RESULTS.md).
+
+```mermaid
+erDiagram
+    CATEGORY ||--o{ PRODUCTS : contains
+    CATEGORY {
+        bigint id PK "generated identity"
+        text name "unique, not null"
+        text image "not null"
+        timestamptz created_at "default now()"
+    }
+    PRODUCTS {
+        bigint id PK "generated identity"
+        bigint category_id FK "not null -> category.id"
+        text name "not null"
+        text quantity "pack size, not stock"
+        numeric price "not null, >= 0"
+        text image "not null"
+        int stock "default 0, >= 0"
+        bool is_available "default true"
+        timestamptz created_at "default now()"
+    }
+```
+
+**One-to-many:** one category has many products, and each product belongs to exactly one category through `products.category_id`.
+- The foreign key rejects a product whose category doesn't exist.
+- `ON DELETE RESTRICT` refuses to delete a category that still has products, so a product can never be orphaned.
+- `ON UPDATE CASCADE` keeps the link if a category id ever changes.
+
+`price` is `numeric(10,2)` with `CHECK (price >= 0)`, so a negative or text price can't be stored. RLS is enabled on both tables.
+
+| File | What it does |
+|---|---|
+| `database/schema.sql` | Creates both tables, constraints and RLS (run once on a fresh project) |
+| `database/constraint-tests.sql` | Bad writes that must fail: negative price, missing category, null name, duplicate name, deleting a used category |
+
 ## Test scenarios
 
 | # | Steps | Expected |
@@ -139,3 +177,10 @@ Each pair was taken with that assignment's tag checked out, so it shows the app 
 - `ListEmptyComponent` explains that a real category (Textbooks) has no stock yet
 - An unknown ID returns early with a separate red "Category not found" screen, so empty and invalid look clearly different
 - README now documents the navigation flow, folder tree, models and test scenarios
+
+### Assignment 6: Supabase database
+- New Supabase project with `public.category` and `public.products` (`database/schema.sql`)
+- Identity primary keys, unique non-null category names, a numeric non-negative price, and a required `category_id` foreign key with `ON DELETE RESTRICT`
+- RLS enabled on both tables, with no policies yet, so the guest key reads nothing (`[]`)
+- Controlled constraint tests all rejected (`database/constraint-tests.sql`, results in `database/RESULTS.md`)
+- The app is unchanged and still uses the local arrays
