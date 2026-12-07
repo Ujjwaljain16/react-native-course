@@ -109,6 +109,16 @@ erDiagram
 | `database/constraint-tests.sql` | Bad writes that must fail: negative price, missing category, null name, duplicate name, deleting a used category |
 | `database/seed.sql` | 6 campus categories + 16 products; category ids looked up by name, never assumed |
 | `database/queries.sql` | SQL exercises: filter, ILIKE search, price filter/sort, JOIN, LEFT JOIN count, one targeted UPDATE |
+| `database/permissions.sql` | Read-only grants for `anon`/`authenticated`, SELECT policies, and checks of the resulting privileges |
+| `postman/CampusStore.postman_collection.json` | Data API requests using `{{SUPABASE_URL}}` / `{{SUPABASE_PUBLISHABLE_KEY}}` variables (no real values) |
+
+### Security model
+
+The catalogue is publicly readable and nobody can change it from the app.
+- **Exposure:** the Data API serves the `public` schema, and both tables are exposed.
+- **Grants:** `anon` and `authenticated` have `SELECT` only on `category` and `products`. INSERT, UPDATE and DELETE were revoked, so a guest PATCH fails with `401 / 42501 permission denied`.
+- **RLS:** all categories are readable. Products are readable only when `is_available = true`, so the shop can hide an item without deleting it.
+- **Keys:** the app ships only the **publishable** key, which maps requests to `anon`. The secret/service-role key and the database password bypass these rules and are never in the app or the repo.
 
 ## Test scenarios
 
@@ -193,3 +203,10 @@ Each pair was taken with that assignment's tag checked out, so it shows the app 
 - Products join to categories by name, so the seed works whatever ids Postgres generates
 - Placeholder images are explicit `placehold.co/.../png` URLs, marked `TEMP` in the seed
 - `database/queries.sql` covers listing, by-category, ILIKE, `price < 100`, sort, JOIN, LEFT JOIN + COUNT/GROUP BY and a targeted UPDATE; results are in `database/RESULTS.md`
+
+### Assignment 8: secure Data API + Postman
+- `database/permissions.sql`: `REVOKE ALL`, then `GRANT SELECT` to `anon`/`authenticated`, and one SELECT policy per table (products filtered on `is_available`)
+- Verified with `has_table_privilege`: both roles can read and cannot insert, update or delete; RLS is still on
+- Guest-key requests (`database/api-tests.txt`, key redacted): GET categories, GET products, filter by `category_id`, `price=lt.100&order=price.asc` all return 200
+- A no-op PATCH of a price and a POST with the guest key both return `401 permission denied`, and the price is unchanged afterwards
+- Setting a product's `is_available` to false hides it from guest reads, and restoring it brings it back
