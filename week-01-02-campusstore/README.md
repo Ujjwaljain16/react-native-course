@@ -25,24 +25,59 @@ EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
 
 To set up a fresh database, run `database/schema.sql`, `database/seed.sql` and `database/permissions.sql` in the Supabase SQL Editor, in that order.
 
+## Architecture
+
+```text
+Expo app (Expo Go)                         Supabase project
+┌─────────────────────────────┐   HTTPS    ┌──────────────────────────────┐
+│ Home     ── category list   │ ─────────▶ │ Data API (PostgREST)         │
+│ Category ── category + its  │  publish-  │   grants: SELECT only        │
+│             products        │  able key  │   RLS: read policies         │
+│ Explore  ── row counts      │ ◀───────── │ PostgreSQL: category,        │
+│ utils/supabase.ts (client)  │    JSON    │             products         │
+└─────────────────────────────┘            └──────────────────────────────┘
+```
+
+Every category and product now comes from Supabase. There are no local catalogue arrays left in the app.
+
 ## Navigation flow
 
 ```text
 Root Stack (src/app/_layout.tsx)
 ├── (tabs)  ── native tab bar, no stack header
-│   ├── Home     /          search + category grid
-│   └── Explore  /explore
+│   ├── Home     /          search preview + live category grid
+│   └── Explore  /explore   live category/product counts
 └── category/[id]  /category/:id   pushed on top of the tabs, Back returns home
-      ├── valid id, has products  → 2-column FlatList of ProductCards
-      ├── valid id, no products   → "Nothing here yet" (ListEmptyComponent)
-      └── unknown id              → red "Category not found" screen
+      ├── loading                 → spinner
+      ├── request failed          → "Couldn't load this category" + the error
+      ├── id not numeric / no row → red "Category not found" screen
+      ├── category, no products   → "Nothing here yet" (ListEmptyComponent)
+      └── category with products  → 2-column FlatList of ProductCards
 ```
 
-Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`.
+Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`, where `id` is the database id as a string (e.g. `"1"`).
+
+The category screen runs two independent queries together with `Promise.all`:
+
+```ts
+supabase.from('category').select('id,name,image').eq('id', id).maybeSingle()
+supabase.from('products').select('id,name,image,category_id,quantity,price').eq('category_id', id)
+```
+
+- **Server-side filtering:** `eq` filters on the server, unlike the local `find`/`filter` of A3–A5.
+- **Not found:** `maybeSingle` returns `null` for an unknown id instead of an error.
+- **Route changes:** the effect re-runs when `id` changes, and each result is tagged with the id it was loaded for, so a late response for a previous category is never shown.
 
 ## Folder tree
 
 ```text
+database/
+  schema.sql  seed.sql  queries.sql  permissions.sql  constraint-tests.sql
+  RESULTS.md  run-1.log  run-2.log  api-tests.txt      test evidence
+postman/
+  CampusStore.postman_collection.json
+utils/
+  supabase.ts            Supabase client (or null when .env is missing)
 src/
   app/
     _layout.tsx          root Stack
@@ -55,34 +90,37 @@ src/
   components/
     CategoryCard.tsx
     ProductCard.tsx
-  data/
-    categories.ts
-    products.ts
+  types/
+    category.ts
+    product.ts
+.env.example
 ```
 
 ## TypeScript models
 
 ```ts
+// src/types/category.ts
 type Category = {
-  id: string;
+  id: string;          // bigint id from the database, stored as a string for routing
   name: string;
   image: string;
 };
 
+// src/types/product.ts
 type Product = {
   id: string;
-  categoryId: string; // refers to Category.id
   name: string;
-  price: number;      // the ₹ sign is added in the UI
-  quantity: string;   // pack size, e.g. "750 ml"
   image: string;
+  category_id: string; // refers to Category.id (was categoryId before A10)
+  quantity: string;    // pack size, e.g. "750 ml"
+  price: number;       // converted with Number(); the ₹ sign is added in the UI
 };
 
 type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
 type ProductCardProps = { product: Product; onAdd: (product: Product) => void };
 ```
 
-Data: 6 categories and 11 products. Stationery, Snacks, Study Gear, Bottles and Room Essentials each have at least 2 products. Textbooks deliberately has none, to show the empty state.
+Live data: 6 categories and 17 products. Stationery has 5, Snacks, Study Gear, Bottles and Room Essentials have 3 each, and Textbooks deliberately has none, to show the empty state.
 
 ## Backend (Supabase / PostgreSQL)
 
@@ -134,7 +172,7 @@ The catalogue is publicly readable and nobody can change it from the app.
 - **RLS:** all categories are readable. Products are readable only when `is_available = true`, so the shop can hide an item without deleting it.
 - **Keys:** the app ships only the **publishable** key, which maps requests to `anon`. The secret/service-role key and the database password bypass these rules and are never in the app or the repo.
 
-## Test scenarios
+## Test scenarios (A1–A5, local data)
 
 | # | Steps | Expected |
 |---|---|---|
@@ -151,6 +189,25 @@ The catalogue is publicly readable and nobody can change it from the app.
 | 11 | Switch Home ↔ Explore tabs | Tabs work; no duplicate header |
 
 All 11 scenarios were run on an Android emulator (Pixel 8, Android 15) in Expo Go on 29 Nov 2026, and all passed.
+
+### Week 3 test scenarios (live Supabase data)
+
+| # | Steps | Expected |
+|---|---|---|
+| W1 | Open the app | Spinner, then the 6 categories from Supabase |
+| W2 | Rename a category in Table Editor, reopen the app | Home shows the new name with no code change; then rename it back |
+| W3 | Start without `.env` | Home and category screens show "Supabase is not configured", no crash |
+| W4 | Turn on airplane mode, reopen | Home shows a request error, not an empty grid |
+| W5 | Open Stationery (5 products) | 5 cards in 2 columns; the 5th stays half-width; header says "5 items" |
+| W6 | Open Snacks, Back, open Study Gear | Each shows only its own products, never the previous category's |
+| W7 | Open Textbooks | "0 items" and "Nothing here yet" |
+| W8 | Open `/category/999` and `/category/abc` | "Category not found", no crash |
+| W9 | Change a product price in Table Editor, reopen its category | New price shown |
+| W10 | Insert a new product, reopen its category | It appears; the count goes up |
+| W11 | Tap ADD | Alert names that product; nothing is written to the database |
+| W12 | Search preview, ✕, tabs, Back | All still work as in A5 |
+
+The backend checks behind these (queries, filters, `maybeSingle` on an unknown id, the empty category and counts) were run against the live project with the same supabase-js calls on 7 Dec 2026. The on-device run of W1–W12 is still to do.
 
 ## Screenshots
 
@@ -232,3 +289,13 @@ Each pair was taken with that assignment's tag checked out, so it shows the app 
 - Home shows separate loading, error (including "not configured") and empty-catalogue states; the grid is still `CategoryCard`s built from fetched state, with no local fallback
 - Search preview, clear button, tabs and category navigation are unchanged
 - **Known limitation at this checkpoint:** the category screen still reads local products. Its local ids were changed to `1`–`6` to match the seeded database ids, so navigation from live categories still works. A10 removes the local data
+
+### Assignment 10: live product catalogue
+- `Product` moved to `src/types/product.ts` with `category_id`, replacing `categoryId` everywhere
+- `category/[id].tsx` loads the category (`eq` + `maybeSingle`) and its products (`eq('category_id', id)`) together with `Promise.all`, and reloads when the route id changes
+- Ids are converted to strings and `price` to a number; images come from the database URLs
+- Loading, request error, not found and empty category are four separate screens. A non-numeric id is treated as not found, without a query
+- Odd product counts get one layout-only spacer cell, so the last card keeps half width. It is never a product, and the header count only counts real products
+- `src/data/` is deleted; Explore's counts also come from Supabase
+- ADD still shows a product-specific "coming soon" alert. There is no cart, counter, auth or persistence
+- **Image note:** pictures load from Unsplash and placehold.co over the network. Placeholders must be the `/png` form, because React Native's `Image` can't draw SVG. A dead third-party URL shows an empty image box but doesn't break the card
