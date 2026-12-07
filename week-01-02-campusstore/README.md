@@ -1,0 +1,141 @@
+# CampusStore
+
+A campus-essentials browsing app built with Expo (SDK 58), React Native and TypeScript. Students can browse stationery, snacks, study gear, bottles, room essentials and textbooks. It's a browsing interface only; there's no cart or checkout.
+
+## Run it
+
+```bash
+npm install
+npx expo start
+```
+
+Press `a` for the Android emulator, or scan the QR code with Expo Go.
+
+## Navigation flow
+
+```text
+Root Stack (src/app/_layout.tsx)
+├── (tabs)  ── native tab bar, no stack header
+│   ├── Home     /          search + category grid
+│   └── Explore  /explore
+└── category/[id]  /category/:id   pushed on top of the tabs, Back returns home
+      ├── valid id, has products  → 2-column FlatList of ProductCards
+      ├── valid id, no products   → "Nothing here yet" (ListEmptyComponent)
+      └── unknown id              → red "Category not found" screen
+```
+
+Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`.
+
+## Folder tree
+
+```text
+src/
+  app/
+    _layout.tsx          root Stack
+    (tabs)/
+      _layout.tsx        native tabs (AppTabs)
+      index.tsx          Home
+      explore.tsx        Explore
+    category/
+      [id].tsx           one dynamic screen for every category
+  components/
+    CategoryCard.tsx
+    ProductCard.tsx
+  data/
+    categories.ts
+    products.ts
+```
+
+## TypeScript models
+
+```ts
+type Category = {
+  id: string;
+  name: string;
+  image: string;
+};
+
+type Product = {
+  id: string;
+  categoryId: string; // refers to Category.id
+  name: string;
+  price: number;      // the ₹ sign is added in the UI
+  quantity: string;   // pack size, e.g. "750 ml"
+  image: string;
+};
+
+type CategoryCardProps = { category: Category; onPress: (category: Category) => void };
+type ProductCardProps = { product: Product; onAdd: (product: Product) => void };
+```
+
+Data: 6 categories and 11 products. Stationery, Snacks, Study Gear, Bottles and Room Essentials each have at least 2 products. Textbooks deliberately has none, to show the empty state.
+
+## Test scenarios
+
+| # | Steps | Expected |
+|---|---|---|
+| 1 | Open the app | Home shows the header (name, tagline, location, badge), the search box and the category grid |
+| 2 | Type "  pens " in search | ✕ clear button appears; preview reads "Searching for: pens" |
+| 3 | Type only spaces | ✕ appears, no preview (the text is trimmed) |
+| 4 | Tap ✕ | Search box empties; ✕ and preview disappear |
+| 5 | Tap each category | Opens `/category/<id>`; header title is the category name |
+| 6 | Open Stationery | 3 products in 2 columns; the 3rd card stays half-width |
+| 7 | Tap ADD on any product | Alert names that exact product: "… cart is coming soon!" |
+| 8 | Open Textbooks | Header shows "0 items" and the "Nothing here yet" message |
+| 9 | Open `/category/999` (e.g. `exp://127.0.0.1:8081/--/category/999`) | Red "Category not found" screen, no crash |
+| 10 | Press Back from any category | Returns to Home; the search text is still there |
+| 11 | Switch Home ↔ Explore tabs | Tabs work; no duplicate header |
+
+All 11 scenarios were run on an Android emulator (Pixel 8, Android 15) in Expo Go on 29 Nov 2026, and all passed.
+
+## Screenshots
+
+Each pair was taken with that assignment's tag checked out, so it shows the app exactly as submitted.
+
+| Assignment 1 | | Assignment 2 | |
+|---|---|---|---|
+| <img src="docs/screenshots/a1-home.png" width="180"> | <img src="docs/screenshots/a1-search-typed.png" width="180"> | <img src="docs/screenshots/a2-search-preview.png" width="180"> | <img src="docs/screenshots/a2-category-alert.png" width="180"> |
+| Static home | Uncontrolled search | Controlled search + preview | Category tap alert |
+
+| Assignment 3 | | Assignment 4 | |
+|---|---|---|---|
+| <img src="docs/screenshots/a3-category.png" width="180"> | <img src="docs/screenshots/a3-not-found.png" width="180"> | <img src="docs/screenshots/a4-products.png" width="180"> | <img src="docs/screenshots/a4-add-alert.png" width="180"> |
+| `/category/stationery` | `/category/999` | Filtered products | ADD alert |
+
+| Assignment 5 | | | Explore tab |
+|---|---|---|---|
+| <img src="docs/screenshots/a5-flatlist.png" width="180"> | <img src="docs/screenshots/a5-empty.png" width="180"> | <img src="docs/screenshots/a5-not-found.png" width="180"> | <img src="docs/screenshots/explore-tab.png" width="180"> |
+| 2-column FlatList | Empty category | Unknown ID | Campus info |
+
+## Milestones
+
+### Assignment 1: static home
+- Navy header with the app name, tagline and campus location; the name and an "Open till 11 PM" badge sit in a `flexDirection: 'row'` row
+- Uncontrolled search `TextInput` with a placeholder
+- `ScrollView` with a "Shop by Category" title and intro text
+- All styles in `StyleSheet.create`, every string inside `<Text>`, screen wrapped in `SafeAreaView`
+
+### Assignment 2: interactive search + category grid
+- Search box is now controlled: `searchQuery` in `useState`, wired through `value` and `onChangeText`
+- A ✕ clear button shows only while the box has text; "Searching for: …" appears when the trimmed text isn't empty (nothing is filtered yet)
+- `src/data/categories.ts` exports a `Category` type and 6 campus categories
+- `src/components/CategoryCard.tsx` is a reusable, accessible `Pressable` card taking `category` and `onPress(category)`
+- Home builds a two-column `flexWrap` grid with `categories.map` (keyed by `id`); tapping a card shows an alert with its name
+
+### Assignment 3: category navigation
+- Root `src/app/_layout.tsx` is now a `Stack`; `src/app/(tabs)/_layout.tsx` holds the native Home/Explore tabs
+- One dynamic screen, `src/app/category/[id].tsx`, reads `id` with `useLocalSearchParams<{ id: string }>()` and looks it up with `categories.find`
+- Tapping a category runs `router.push` instead of showing an alert
+- The header title is `category?.name ?? 'Category'`; an unknown ID shows "Category not found", and Back returns home
+
+### Assignment 4: products + reusable cards
+- `src/data/products.ts`: a typed `Product[]` of 11 items, linked to categories through `categoryId`
+- `ProductCard` takes `product` and `onAdd: (product: Product) => void` and shows the image, name (2 lines max), pack size, `₹` price and ADD
+- The category screen uses `products.filter(p => p.categoryId === id)`; ADD shows a product-specific "coming soon" alert, with no cart state
+
+### Assignment 5: FlatList catalogue + empty/invalid states
+- Product list is now a `FlatList` (`data`, `renderItem`, `keyExtractor={item => item.id}`, `numColumns={2}`, `columnWrapperStyle`)
+- `ListHeaderComponent` shows the category name and item count
+- `ListEmptyComponent` explains that a real category (Textbooks) has no stock yet
+- An unknown ID returns early with a separate red "Category not found" screen, so empty and invalid look clearly different
+- README now documents the navigation flow, folder tree, models and test scenarios
