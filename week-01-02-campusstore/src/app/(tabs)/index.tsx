@@ -1,15 +1,48 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { NOT_CONFIGURED_MESSAGE, supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
+
+  const [categories, setCategories] = useState<Category[]>([]);
+  // Missing config is known before the first render, so start in the error state.
+  const [loading, setLoading] = useState(supabase !== null);
+  const [error, setError] = useState(supabase ? '' : NOT_CONFIGURED_MESSAGE);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    // Ignore a response that arrives after the screen has unmounted.
+    let active = true;
+
+    supabase
+      .from('category')
+      .select('id,name,image')
+      .order('id', { ascending: true })
+      .then(({ data, error: requestError }) => {
+        if (!active) return;
+        if (requestError) {
+          setError(requestError.message);
+        } else {
+          setCategories(
+            (data ?? []).map((row) => ({ id: String(row.id), name: row.name, image: row.image })),
+          );
+        }
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCategoryPress = (category: Category) => {
     router.push({
@@ -67,15 +100,32 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        <View style={styles.grid}>
-          {categories.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              onPress={handleCategoryPress}
-            />
-          ))}
-        </View>
+        {loading ? (
+          <View style={styles.stateBox}>
+            <ActivityIndicator color="#1E3A8A" />
+            <Text style={styles.stateText}>Loading categories...</Text>
+          </View>
+        ) : error ? (
+          <View style={[styles.stateBox, styles.errorBox]}>
+            <Text style={styles.errorTitle}>Couldn&apos;t load categories</Text>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : categories.length === 0 ? (
+          <View style={styles.stateBox}>
+            <Text style={styles.stateEmoji}>📭</Text>
+            <Text style={styles.stateText}>No categories in the catalogue yet.</Text>
+          </View>
+        ) : (
+          <View style={styles.grid}>
+            {categories.map((category) => (
+              <CategoryCard
+                key={category.id}
+                category={category}
+                onPress={handleCategoryPress}
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -176,5 +226,33 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#475569',
     marginTop: 6,
+  },
+  stateBox: {
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 24,
+    padding: 20,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  stateEmoji: {
+    fontSize: 32,
+  },
+  stateText: {
+    fontSize: 14,
+    color: '#475569',
+  },
+  errorBox: {
+    backgroundColor: '#FEF2F2',
+  },
+  errorTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#B91C1C',
+  },
+  errorText: {
+    fontSize: 13,
+    color: '#7F1D1D',
+    textAlign: 'center',
   },
 });
