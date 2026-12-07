@@ -107,6 +107,8 @@ erDiagram
 |---|---|
 | `database/schema.sql` | Creates both tables, constraints and RLS (run once on a fresh project) |
 | `database/constraint-tests.sql` | Bad writes that must fail: negative price, missing category, null name, duplicate name, deleting a used category |
+| `database/seed.sql` | 6 campus categories + 16 products; category ids looked up by name, never assumed |
+| `database/queries.sql` | SQL exercises: filter, ILIKE search, price filter/sort, JOIN, LEFT JOIN count, one targeted UPDATE |
 
 ## Test scenarios
 
@@ -184,3 +186,10 @@ Each pair was taken with that assignment's tag checked out, so it shows the app 
 - RLS enabled on both tables, with no policies yet, so the guest key reads nothing (`[]`)
 - Controlled constraint tests all rejected (`database/constraint-tests.sql`, results in `database/RESULTS.md`)
 - The app is unchanged and still uses the local arrays
+
+### Assignment 7: seed + SQL queries
+- `database/seed.sql` adds the 6 original campus categories and 16 products, plus 1 product ("Highlighter Set") inserted by hand in the Table Editor: 17 in total
+- Products per category: Stationery 5, Snacks 3, Study Gear 3, Bottles 3, Room Essentials 3, Textbooks 0. That gives odd counts for the grid and one valid empty category
+- Products join to categories by name, so the seed works whatever ids Postgres generates
+- Placeholder images are explicit `placehold.co/.../png` URLs, marked `TEMP` in the seed
+- `database/queries.sql` covers listing, by-category, ILIKE, `price < 100`, sort, JOIN, LEFT JOIN + COUNT/GROUP BY and a targeted UPDATE; results are in `database/RESULTS.md`
