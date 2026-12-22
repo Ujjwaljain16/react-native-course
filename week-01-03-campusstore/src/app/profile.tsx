@@ -1,9 +1,10 @@
 import type { User } from '@supabase/supabase-js';
-import { Stack, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { Stack, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useCart } from '@/context/CartContext';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '../../utils/supabase';
 
 type ProfileState =
@@ -59,75 +60,114 @@ function isLikelyNetworkError(message: string): boolean {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { clearCart } = useCart();
   const [state, setState] = useState<ProfileState>(
     supabase
       ? { kind: 'loading' }
       : { kind: 'unconfigured', message: NOT_CONFIGURED_MESSAGE },
   );
   const [retryToken, setRetryToken] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+  const signingOutRef = useRef(false);
 
   const handleRetry = useCallback(() => {
+    setLogoutError('');
     setState({ kind: 'loading' });
     setRetryToken((prev) => prev + 1);
   }, []);
 
-  useEffect(() => {
-    if (!supabase) return;
-    const client = supabase;
-    let active = true;
+  const handleSignOut = useCallback(async () => {
+    if (!supabase || signingOutRef.current) return;
+    signingOutRef.current = true;
+    setSigningOut(true);
+    setLogoutError('');
 
-    async function verifyAndLoad() {
-      const sessionResult = await client.auth.getSession();
-      if (!active) return;
-
-      if (sessionResult.error) {
-        const message = sessionResult.error.message;
-        setState(
-          isLikelyNetworkError(message)
-            ? { kind: 'network_error', message }
-            : { kind: 'auth_error', message },
-        );
+    try {
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) {
+        setLogoutError(error.message);
         return;
       }
-
-      if (!sessionResult.data.session) {
-        // No active session — replace route without flashing private content.
-        router.replace('/signup');
-        return;
-      }
-
-      // Confirm identity server-side instead of trusting cached session data alone.
-      const userResult = await client.auth.getUser();
-      if (!active) return;
-
-      if (userResult.error || !userResult.data.user) {
-        const message = userResult.error?.message ?? 'Your session is no longer valid.';
-        setState(
-          isLikelyNetworkError(message)
-            ? { kind: 'network_error', message }
-            : { kind: 'auth_error', message },
-        );
-        return;
-      }
-
-      setState({ kind: 'authenticated', user: userResult.data.user });
+      // Clear both private profile state and the in-memory basket so a
+      // subsequent shopper cannot inherit the previous account's items.
+      clearCart();
+      setState({ kind: 'loading' });
+      router.replace('/signup');
+    } catch (err: unknown) {
+      setLogoutError(
+        err instanceof Error ? err.message : 'Unable to sign out. Please try again.',
+      );
+    } finally {
+      signingOutRef.current = false;
+      setSigningOut(false);
     }
+  }, [clearCart, router]);
 
-    verifyAndLoad().catch((err: unknown) => {
-      if (!active) return;
-      setState({
-        kind: 'network_error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Unable to reach the authentication server. Check your connection.',
+  // Re-verify on every focus so Back navigation or deep-links cannot reveal a
+  // stale profile after logout or session expiration.
+  useFocusEffect(
+    useCallback(() => {
+      if (!supabase) return;
+      const client = supabase;
+      let active = true;
+      void retryToken;
+
+      setState({ kind: 'loading' });
+
+      async function verifyAndLoad() {
+        const sessionResult = await client.auth.getSession();
+        if (!active) return;
+
+        if (sessionResult.error) {
+          const message = sessionResult.error.message;
+          setState(
+            isLikelyNetworkError(message)
+              ? { kind: 'network_error', message }
+              : { kind: 'auth_error', message },
+          );
+          return;
+        }
+
+        if (!sessionResult.data.session) {
+          // No active session — replace route without flashing private content.
+          router.replace('/signup');
+          return;
+        }
+
+        // Confirm identity server-side instead of trusting cached session data alone.
+        const userResult = await client.auth.getUser();
+        if (!active) return;
+
+        if (userResult.error || !userResult.data.user) {
+          const message = userResult.error?.message ?? 'Your session is no longer valid.';
+          setState(
+            isLikelyNetworkError(message)
+              ? { kind: 'network_error', message }
+              : { kind: 'auth_error', message },
+          );
+          return;
+        }
+
+        setState({ kind: 'authenticated', user: userResult.data.user });
+      }
+
+      verifyAndLoad().catch((err: unknown) => {
+        if (!active) return;
+        setState({
+          kind: 'network_error',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Unable to reach the authentication server. Check your connection.',
+        });
       });
-    });
 
-    return () => {
-      active = false;
-    };
-  }, [router, retryToken]);
+      return () => {
+        active = false;
+      };
+    }, [router, retryToken]),
+  );
 
   if (state.kind === 'loading') {
     return (
@@ -218,7 +258,16 @@ export default function ProfileScreen() {
         <Text style={styles.securityNote}>
           Display name comes from user metadata and is shown for convenience only —
           it is never trusted for database permissions or authorization.
+          Session persistence stores auth tokens via AsyncStorage on native (classroom
+          setup only; not a complete production hardening solution). The shopping basket
+          remains in memory only and clears on logout.
         </Text>
+
+        {logoutError.length > 0 && (
+          <View style={styles.logoutErrorBox} accessibilityRole="alert">
+            <Text style={styles.logoutErrorText}>Couldn&apos;t sign out: {logoutError}</Text>
+          </View>
+        )}
 
         <Pressable
           style={({ pressed }) => [styles.primaryBtn, pressed && styles.primaryBtnPressed]}
@@ -226,6 +275,27 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back to home">
           <Text style={styles.primaryBtnText}>Back to Home</Text>
+        </Pressable>
+
+        <Pressable
+          style={({ pressed }) => [
+            styles.logoutBtn,
+            signingOut && styles.logoutBtnDisabled,
+            pressed && !signingOut && styles.logoutBtnPressed,
+          ]}
+          onPress={handleSignOut}
+          disabled={signingOut}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: signingOut, busy: signingOut }}
+          accessibilityLabel="Log out">
+          {signingOut ? (
+            <View style={styles.logoutLoadingRow}>
+              <ActivityIndicator color="#B91C1C" size="small" />
+              <Text style={styles.logoutBtnText}>Logging out...</Text>
+            </View>
+          ) : (
+            <Text style={styles.logoutBtnText}>Log Out</Text>
+          )}
         </Pressable>
       </ScrollView>
     </SafeAreaView>
@@ -346,5 +416,44 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  logoutErrorBox: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    padding: 12,
+    marginTop: 14,
+  },
+  logoutErrorText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#B91C1C',
+  },
+  logoutBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#B91C1C',
+    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    alignItems: 'center',
+    marginTop: 12,
+  },
+  logoutBtnPressed: {
+    backgroundColor: '#FEF2F2',
+  },
+  logoutBtnDisabled: {
+    opacity: 0.7,
+  },
+  logoutLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  logoutBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
 });
