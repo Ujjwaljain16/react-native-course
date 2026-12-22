@@ -9,6 +9,8 @@ type CartContextValue = {
   totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
+  removeFromCart: (productId: string) => void;
+  clearCart: () => void;
   getProductCount: (productId: string) => number;
 };
 
@@ -37,6 +39,13 @@ export function decrementCartItem(items: CartItem[], productId: string): CartIte
   return items.map((item) =>
     item.product.id === productId ? { ...item, count: item.count - 1 } : item,
   );
+}
+
+// Removes one unique product row by ID; unknown IDs leave the array untouched.
+export function removeCartItem(items: CartItem[], productId: string): CartItem[] {
+  const exists = items.some((item) => item.product.id === productId);
+  if (!exists) return items;
+  return items.filter((item) => item.product.id !== productId);
 }
 
 // Derived from cartItems so totals can never drift out of sync with rows.
@@ -69,6 +78,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCartItems((prev) => decrementCartItem(prev, productId));
   }, []);
 
+  const removeFromCart = useCallback((productId: string) => {
+    setCartItems((prev) => removeCartItem(prev, productId));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCartItems([]);
+  }, []);
+
   const getProductCount = useCallback(
     (productId: string) => {
       const match = cartItems.find((item) => item.product.id === productId);
@@ -84,9 +101,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
       totalAmount,
       addToCart,
       decrementQuantity,
+      removeFromCart,
+      clearCart,
       getProductCount,
     }),
-    [cartItems, totalItems, totalAmount, addToCart, decrementQuantity, getProductCount],
+    [
+      cartItems,
+      totalItems,
+      totalAmount,
+      addToCart,
+      decrementQuantity,
+      removeFromCart,
+      clearCart,
+      getProductCount,
+    ],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
