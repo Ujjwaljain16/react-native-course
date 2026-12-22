@@ -6,6 +6,7 @@ import type { Product } from '@/types/product';
 type CartContextValue = {
   cartItems: CartItem[];
   addToCart: (product: Product) => void;
+  decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
 };
 
@@ -23,11 +24,28 @@ export function addCartItem(items: CartItem[], product: Product): CartItem[] {
   return [...items, { product, count: 1 }];
 }
 
+// Decrements the matching row, removes it when count hits 0, and leaves
+// unknown IDs as a safe no-op returning the original array reference.
+export function decrementCartItem(items: CartItem[], productId: string): CartItem[] {
+  const existing = items.find((item) => item.product.id === productId);
+  if (!existing) return items;
+  if (existing.count <= 1) {
+    return items.filter((item) => item.product.id !== productId);
+  }
+  return items.map((item) =>
+    item.product.id === productId ? { ...item, count: item.count - 1 } : item,
+  );
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   const addToCart = useCallback((product: Product) => {
     setCartItems((prev) => addCartItem(prev, product));
+  }, []);
+
+  const decrementQuantity = useCallback((productId: string) => {
+    setCartItems((prev) => decrementCartItem(prev, productId));
   }, []);
 
   const getProductCount = useCallback(
@@ -39,8 +57,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<CartContextValue>(
-    () => ({ cartItems, addToCart, getProductCount }),
-    [cartItems, addToCart, getProductCount],
+    () => ({ cartItems, addToCart, decrementQuantity, getProductCount }),
+    [cartItems, addToCart, decrementQuantity, getProductCount],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

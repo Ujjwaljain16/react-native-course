@@ -22,7 +22,7 @@ type GridCell = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { cartItems, addToCart, getProductCount } = useCart();
+  const { cartItems, addToCart, decrementQuantity, getProductCount } = useCart();
   const tempTotalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
   // A non-numeric id can't match a bigint primary key; treat it as not found
   // instead of sending a query that Postgres would reject with a type error.
@@ -146,6 +146,7 @@ export default function CategoryScreen() {
                 product={item.product}
                 count={getProductCount(item.product.id)}
                 onAdd={handleAdd}
+                onDecrement={decrementQuantity}
               />
             )}
           </View>
