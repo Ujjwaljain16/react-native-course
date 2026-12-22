@@ -62,8 +62,17 @@ export default function HomeScreen() {
             <Text style={styles.brand}>CampusStore</Text>
             <Text style={styles.tagline}>Ready for your next class</Text>
           </View>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>Open till 11 PM</Text>
+          <View style={styles.headerActions}>
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>Open till 11 PM</Text>
+            </View>
+            <Pressable
+              style={({ pressed }) => [styles.accountBtn, pressed && styles.accountBtnPressed]}
+              onPress={() => router.push('/signup')}
+              accessibilityRole="button"
+              accessibilityLabel="Open account screen">
+              <Text style={styles.accountBtnText}>👤</Text>
+            </Pressable>
           </View>
         </View>
         <Text style={styles.location}>📍 Hostel Block C, Main Campus</Text>
@@ -155,6 +164,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  accountBtn: {
+    backgroundColor: '#1E40AF',
+    borderWidth: 1,
+    borderColor: '#60A5FA',
+    borderRadius: 999,
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountBtnPressed: {
+    opacity: 0.75,
+  },
+  accountBtnText: {
+    fontSize: 16,
   },
   brand: {
     fontSize: 24,
