@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import type { Product } from '@/types/product';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '../../../utils/supabase';
@@ -21,6 +22,8 @@ type GridCell = { key: string; product: Product | null };
 
 export default function CategoryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { cartItems, addToCart, getProductCount } = useCart();
+  const tempTotalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
   // A non-numeric id can't match a bigint primary key; treat it as not found
   // instead of sending a query that Postgres would reject with a type error.
   const isValidId = typeof id === 'string' && /^\d+$/.test(id);
@@ -84,7 +87,7 @@ export default function CategoryScreen() {
   }, [id, isValidId]);
 
   const handleAdd = (product: Product) => {
-    Alert.alert('Coming soon', `${product.name} — cart is coming soon!`);
+    addToCart(product);
   };
 
   if (!supabase) {
@@ -138,7 +141,13 @@ export default function CategoryScreen() {
         numColumns={2}
         renderItem={({ item }) => (
           <View style={styles.cell}>
-            {item.product && <ProductCard product={item.product} onAdd={handleAdd} />}
+            {item.product && (
+              <ProductCard
+                product={item.product}
+                count={getProductCount(item.product.id)}
+                onAdd={handleAdd}
+              />
+            )}
           </View>
         )}
         columnWrapperStyle={styles.row}
@@ -148,6 +157,10 @@ export default function CategoryScreen() {
             <Text style={styles.title}>{category.name}</Text>
             <Text style={styles.count}>
               {categoryProducts.length} {categoryProducts.length === 1 ? 'item' : 'items'}
+            </Text>
+            <Text style={styles.tempCartNote}>
+              Basket (A11 check): {tempTotalCount} {tempTotalCount === 1 ? 'unit' : 'units'} across{' '}
+              {cartItems.length} {cartItems.length === 1 ? 'row' : 'rows'}
             </Text>
           </View>
         }
@@ -222,6 +235,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#475569',
     marginTop: 4,
+  },
+  tempCartNote: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1E3A8A',
+    marginTop: 6,
   },
   centered: {
     flex: 1,

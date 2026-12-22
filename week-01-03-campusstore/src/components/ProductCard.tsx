@@ -4,10 +4,11 @@ import type { Product } from '@/types/product';
 
 type ProductCardProps = {
   product: Product;
+  count?: number;
   onAdd: (product: Product) => void;
 };
 
-export default function ProductCard({ product, onAdd }: ProductCardProps) {
+export default function ProductCard({ product, count = 0, onAdd }: ProductCardProps) {
   return (
     <View style={styles.card}>
       <Image source={{ uri: product.image }} style={styles.image} />
@@ -23,7 +24,7 @@ export default function ProductCard({ product, onAdd }: ProductCardProps) {
           onPress={() => onAdd(product)}
           accessibilityRole="button"
           accessibilityLabel={`Add ${product.name}`}>
-          <Text style={styles.addText}>ADD</Text>
+          <Text style={styles.addText}>{count > 0 ? `ADD (${count})` : 'ADD'}</Text>
         </Pressable>
       </View>
     </View>

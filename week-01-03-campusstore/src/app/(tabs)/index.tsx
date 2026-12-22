@@ -4,11 +4,14 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
+import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const { cartItems } = useCart();
+  const tempTotalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
 
@@ -63,7 +66,9 @@ export default function HomeScreen() {
             <Text style={styles.badgeText}>Open till 11 PM</Text>
           </View>
         </View>
-        <Text style={styles.location}>📍 Hostel Block C, Main Campus</Text>
+        <Text style={styles.location}>
+          📍 Hostel Block C, Main Campus · Basket: {tempTotalCount}
+        </Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
