@@ -316,3 +316,18 @@ Week 3 screenshots were taken on the live Supabase build (the final code; Home d
 - `src/data/` is deleted; Explore's counts also come from Supabase
 - ADD still shows a product-specific "coming soon" alert. There is no cart, counter, auth or persistence
 - **Image note:** pictures load from Unsplash and placehold.co over the network. Placeholders must be the `/png` form, because React Native's `Image` can't draw SVG. A dead third-party URL shows an empty image box but doesn't break the card
+
+### Assignments 11–15: in-memory cart and shared state
+- **State shape (`src/types/cart.ts`):** `CartItem = { product: Product; count: number }`. `product.quantity` is the package size text (e.g. `"750 ml"`), while `count` is how many units the shopper selected.
+- **Single provider (`src/context/CartContext.tsx`):** `CartProvider` wraps the root `Stack` once in `src/app/_layout.tsx` so cart state survives navigation across Home, categories and `/cart`. `useCart()` throws if used outside the provider.
+- **Action contracts (immutable, functional `setCartItems` updates):**
+  - `addToCart(product)` — increments matching normalized `product.id` or appends `{ product, count: 1 }`.
+  - `decrementQuantity(productId)` — subtracts 1, filters out the row at 0, and treats unknown IDs as a no-op.
+  - `removeFromCart(productId)` — removes one unique row by ID without touching unrelated rows.
+  - `clearCart()` — empties the basket (guarded by a confirmation `Alert` on `/cart`).
+  - `getProductCount(productId)` — reads the selected count for one product (`0` if absent).
+- **Derived totals:** `totalItems` and `totalAmount` are computed via `reduce` (`calculateCartTotals`) from `cartItems` — never stored in separate `useState`, so totals cannot drift from the basket rows.
+- **UI surfaces:** `ProductCard` (`ADD` ↔ `− / count / +`), `FloatingCartBar` (hidden when empty, bottom clearance reserved on Home and Category), and `/cart` (`FlatList` of `CartItemRow` + Clear Cart confirmation + empty state with `Start Shopping`).
+- **Persistence note:** The basket is intentionally **in memory only**. A full app restart resets it to empty, and no cart action writes to the Supabase catalogue tables.
+- **Hardening fixes (A15):** Extracted `CartRowSeparator` in `src/app/cart.tsx` for stable separator identity, switched `use-color-scheme.web.ts` to `useSyncExternalStore` to satisfy `react-hooks/set-state-in-effect`, and stripped the incompatible `ref` prop in `app-tabs.web.tsx`.
+- **Logic check (Node):** Verified pure helpers in `CartContext.tsx` (`addCartItem`, `decrementCartItem`, `removeCartItem`, `calculateCartTotals`) for double-add, same-name/different-ID, rapid ×6 increments, unknown-ID no-op, decrement to 0, ₹130.00/₹80.00 and ₹235.00/₹75.00 totals.

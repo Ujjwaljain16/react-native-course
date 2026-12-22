@@ -5,6 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import CartItemRow from '@/components/CartItemRow';
 import { useCart } from '@/context/CartContext';
 
+function CartRowSeparator() {
+  return <View style={styles.separator} />;
+}
+
 export default function CartScreen() {
   const router = useRouter();
   const {
@@ -65,7 +69,7 @@ export default function CartScreen() {
           />
         )}
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ItemSeparatorComponent={CartRowSeparator}
         ListHeaderComponent={
           <View style={styles.headerRow}>
             <Text style={styles.headerSummary}>
