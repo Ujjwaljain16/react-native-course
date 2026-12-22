@@ -1,6 +1,6 @@
 # CampusStore
 
-A campus-essentials browsing app built with Expo (SDK 58), React Native and TypeScript. Students can browse stationery, snacks, study gear, bottles, room essentials and textbooks. It's a browsing interface only; there's no cart or checkout.
+A campus-essentials mobile app built with Expo (SDK 58), React Native and TypeScript. Students can browse a live Supabase-backed stationery, snacks, study gear, bottles, room essentials and textbooks catalogue, manage an in-memory shopping basket, and sign up/in to view a protected profile. No checkout, payments or order database are included.
 
 ## Run it
 
@@ -43,16 +43,19 @@ Every category and product now comes from Supabase. There are no local catalogue
 ## Navigation flow
 
 ```text
-Root Stack (src/app/_layout.tsx)
+Root Stack (src/app/_layout.tsx) ── wrapped once in CartProvider + AppState token refresh
 ├── (tabs)  ── native tab bar, no stack header
-│   ├── Home     /          search preview + live category grid
+│   ├── Home     /          search preview + live category grid + account icon (/profile) + FloatingCartBar
 │   └── Explore  /explore   live category/product counts
-└── category/[id]  /category/:id   pushed on top of the tabs, Back returns home
-      ├── loading                 → spinner
-      ├── request failed          → "Couldn't load this category" + the error
-      ├── id not numeric / no row → red "Category not found" screen
-      ├── category, no products   → "Nothing here yet" (ListEmptyComponent)
-      └── category with products  → 2-column FlatList of ProductCards
+├── category/[id]  /category/:id   live category + products + ProductCard stepper + FloatingCartBar
+│     ├── loading                 → spinner
+│     ├── request failed          → "Couldn't load this category" + the error
+│     ├── id not numeric / no row → red "Category not found" screen
+│     ├── category, no products   → "Nothing here yet" (ListEmptyComponent)
+│     └── category with products  → 2-column FlatList of ProductCards
+├── cart     /cart          FlatList of CartItemRow + derived totals + Clear Cart confirm + empty state
+├── signup   /signup        controlled Sign Up / Sign In form + validation + Supabase Auth
+└── profile  /profile       protected route (getSession -> getUser on mount & focus) + local signOut + clearCart
 ```
 
 Tapping a category card calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`, where `id` is the database id as a string (e.g. `"1"`).
@@ -77,22 +80,32 @@ database/
 postman/
   CampusStore.postman_collection.json
 utils/
-  supabase.ts            Supabase client (or null when .env is missing)
+  supabase.ts            Supabase client (AsyncStorage on native, null when .env is missing)
 src/
   app/
-    _layout.tsx          root Stack
+    _layout.tsx          root Stack wrapped in CartProvider + AppState token refresh
     (tabs)/
       _layout.tsx        native tabs (AppTabs)
       index.tsx          Home
       explore.tsx        Explore
     category/
       [id].tsx           one dynamic screen for every category
+    cart.tsx             interactive basket screen (A14)
+    signup.tsx           combined Sign Up / Sign In form (A16–A17)
+    profile.tsx          protected profile + logout (A18–A19)
   components/
     CategoryCard.tsx
-    ProductCard.tsx
+    ProductCard.tsx      ADD button ↔ quantity stepper (A12)
+    FloatingCartBar.tsx  derived total bar linking to /cart (A13)
+    CartItemRow.tsx      cart row with stepper, line total & remove (A14)
+  context/
+    CartContext.tsx      shared in-memory cart state & pure helpers (A11–A14)
   types/
     category.ts
     product.ts
+    cart.ts              CartItem type (A11)
+  utils/
+    authValidation.ts    pure form validation helpers (A16)
 .env.example
 ```
 
@@ -330,4 +343,47 @@ Week 3 screenshots were taken on the live Supabase build (the final code; Home d
 - **UI surfaces:** `ProductCard` (`ADD` ↔ `− / count / +`), `FloatingCartBar` (hidden when empty, bottom clearance reserved on Home and Category), and `/cart` (`FlatList` of `CartItemRow` + Clear Cart confirmation + empty state with `Start Shopping`).
 - **Persistence note:** The basket is intentionally **in memory only**. A full app restart resets it to empty, and no cart action writes to the Supabase catalogue tables.
 - **Hardening fixes (A15):** Extracted `CartRowSeparator` in `src/app/cart.tsx` for stable separator identity, switched `use-color-scheme.web.ts` to `useSyncExternalStore` to satisfy `react-hooks/set-state-in-effect`, and stripped the incompatible `ref` prop in `app-tabs.web.tsx`.
-- **Logic check (Node):** Verified pure helpers in `CartContext.tsx` (`addCartItem`, `decrementCartItem`, `removeCartItem`, `calculateCartTotals`) for double-add, same-name/different-ID, rapid ×6 increments, unknown-ID no-op, decrement to 0, ₹130.00/₹80.00 and ₹235.00/₹75.00 totals.
+### Assignments 16–20: authentication, protected profile and integrated QA
+- **Auth flow diagram:**
+  ```text
+  Home account button ─▶ /profile (loading, no private flash)
+                           ├─ no session ──▶ router.replace('/signup')
+                           ├─ network error ─▶ Retry button
+                           ├─ invalid session ─▶ Sign In Again (/signup)
+                           └─ valid session + getUser() ─▶ display metadata, email, created date
+                                                              └─ Log Out: signOut({ scope: 'local' })
+                                                                          + clearCart()
+                                                                          + router.replace('/signup')
+  ```
+- **Form & validation (`src/utils/authValidation.ts`, `src/app/signup.tsx`):** Single controlled screen switching between Sign Up (Full Name, Email, Password, Confirm Password) and Sign In (Email, Password). Trims name and email; **never trims passwords**. Mode switch clears password fields and errors. Duplicate submissions blocked with a synchronous `useRef` + `submitting` state.
+- **Session gating (A17):** Only a response with a real `data.session` navigates to `/profile`. If `signUp` returns a user without a session (email confirmation enabled), a pending message is displayed instead of granting access.
+- **Protected profile (A18–A19):** Checks `getSession()` then confirms identity server-side via `getUser()` on mount **and** every focus (`useFocusEffect`). User metadata is displayed for convenience only, never trusted for authorization.
+- **Session persistence vs cart persistence (A19):** Native auth uses `@react-native-async-storage/async-storage` with `persistSession: true`, `autoRefreshToken: true`, `detectSessionInUrl: false`, and an `AppState` listener in `src/app/_layout.tsx` (cleaned up on unmount). Web uses Supabase's default browser storage. The classroom `AsyncStorage` setup is **not** a complete production security hardening solution. The shopping basket remains **in memory only** and is explicitly cleared on logout for shopper isolation.
+- **Automated checks run (A20):**
+  - Pure cart helper assertions (`addCartItem`, `decrementCartItem`, `removeCartItem`, `calculateCartTotals`) — **passed**
+  - Pure auth validation assertions (blank, invalid email, short/mismatched password, sign-in without confirm, trimming rules) — **passed**
+  - Secret scan (`git grep` for keys/tokens, `.env` untracked) — **passed**
+  - `npm run lint` — **passed (0 errors, 0 warnings)**
+  - `npx expo export --platform web` (Metro + React Compiler + SSR bundle for `/`, `/explore`, `/category/[id]`, `/cart`, `/signup`, `/profile`) — **passed (exit 0)**
+  - `npx tsc --noEmit` — verified after updating stale local `.expo/types/router.d.ts` with `/cart`, `/signup`, `/profile`
+- **Database permissions (`database/permissions.sql`):** Both `anon` and `authenticated` roles retain `SELECT`-only grants and read policies; no client role has `INSERT`, `UPDATE`, or `DELETE` privileges on `category` or `products`.
+- **Known limitations / pending on-device QA:**
+  - During A20 automated verification on 22 Dec 2026, the previously configured Supabase dev host did not resolve from the shell (project may be paused/renamed or offline), and no Android emulator was attached via `adb`. Live device tests and screenshots/demos for A11–A20 (plus A6–A8 dashboard/Postman UI captures) should be recorded once the dev Supabase project is active and an emulator/device is running.
+  - Known scope boundary: no OTP/email verification flow, password reset, persistent cart, checkout, order creation, or payments.
+
+### Test Matrix (A11–A20)
+
+| # | Area | Scenario | Status |
+|---|---|---|---|
+| C1 | A11 | Double-add same product → 1 row, count 2 | Automated helper pass |
+| C2 | A11 | Same display name, different ID → 2 rows | Automated helper pass |
+| C3 | A12 | Rapid +5 after first ADD → count 6; decrement to 0 removes; unknown ID no-op | Automated helper pass |
+| C4 | A13 | ₹50×2 + ₹30×1 → 3 items, ₹130.00; decrement ₹50 → 2 items, ₹80.00 | Automated helper pass |
+| C5 | A14 | ₹80×2 + ₹25×3 → 5 units, 2 rows, ₹235.00; remove ₹80 → ₹75.00 | Automated helper pass |
+| C6 | A11–A15 | On-device browse → multi-category add → `/cart` → clear cancel/confirm → reload resets cart | Pending emulator/device |
+| AU1 | A16 | Blank, malformed email, short/mismatched signup passwords rejected; spaces preserved in passwords | Automated helper pass |
+| AU2 | A16–A17 | Small-screen keyboard visibility, live signup/sign-in, no-session pending message, wrong password | Pending active Supabase + device |
+| AU3 | A18 | Guest tapping account opens `/signup` without flash; valid session renders server-confirmed user | Pending active Supabase + device |
+| AU4 | A19 | Force-close restart preserves session; logout clears cart & blocks Back/deep-link; 2-user isolation | Pending active Supabase + device |
+| QA1 | A20 | `expo lint`, `expo export --platform web`, secret scan, `tsc --noEmit` | Passed |
+| QA2 | A20 | Guest & authenticated catalogue reads allowed; writes denied | SQL/grants verified in `database/permissions.sql` + prior A8 run |
