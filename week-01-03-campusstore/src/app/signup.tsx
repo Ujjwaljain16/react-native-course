@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type AuthMode, validateAuthForm } from '@/utils/authValidation';
+import { NOT_CONFIGURED_MESSAGE, supabase } from '../../utils/supabase';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -23,9 +25,12 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  // Synchronous guard blocks double taps before React commits `submitting = true`.
+  const submittingRef = useRef(false);
 
   const handleModeSwitch = (nextMode: AuthMode) => {
-    if (nextMode === mode) return;
+    if (nextMode === mode || submittingRef.current) return;
     setMode(nextMode);
     // Clear sensitive password fields and stale messages when switching modes.
     setPassword('');
@@ -34,7 +39,8 @@ export default function SignupScreen() {
     setNotice('');
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submittingRef.current) return;
     setError('');
     setNotice('');
 
@@ -51,14 +57,60 @@ export default function SignupScreen() {
       return;
     }
 
-    // A16 milestone: local validation confirmation only; Supabase Auth is wired in A17.
-    setNotice(
-      validated.mode === 'signup'
-        ? `Signup form validated for ${validated.email}. Auth connection comes in Assignment 17.`
-        : `Sign-in form validated for ${validated.email}. Auth connection comes in Assignment 17.`,
-    );
-    setPassword('');
-    setConfirmPassword('');
+    if (!supabase) {
+      setError(NOT_CONFIGURED_MESSAGE);
+      return;
+    }
+
+    submittingRef.current = true;
+    setSubmitting(true);
+
+    try {
+      const response =
+        validated.mode === 'signup'
+          ? await supabase.auth.signUp({
+              email: validated.email,
+              password: validated.password,
+              options: {
+                data: {
+                  full_name: validated.fullName,
+                },
+              },
+            })
+          : await supabase.auth.signInWithPassword({
+              email: validated.email,
+              password: validated.password,
+            });
+
+      if (response.error) {
+        setError(response.error.message);
+        return;
+      }
+
+      // Only a real session grants access; a user without a session means email
+      // confirmation (or another server gate) is still pending.
+      if (!response.data.session) {
+        setPassword('');
+        setConfirmPassword('');
+        setNotice(
+          validated.mode === 'signup'
+            ? 'Account created, but no session is active yet. If email confirmation is enabled, confirm your email before signing in.'
+            : 'No active session was returned. Please try signing in again.',
+        );
+        return;
+      }
+
+      setPassword('');
+      setConfirmPassword('');
+      router.replace('/profile');
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Network error. Please check your connection and retry.',
+      );
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -182,13 +234,28 @@ export default function SignupScreen() {
           )}
 
           <Pressable
-            style={({ pressed }) => [styles.submitBtn, pressed && styles.submitBtnPressed]}
+            style={({ pressed }) => [
+              styles.submitBtn,
+              submitting && styles.submitBtnDisabled,
+              pressed && !submitting && styles.submitBtnPressed,
+            ]}
             onPress={handleSubmit}
+            disabled={submitting}
             accessibilityRole="button"
+            accessibilityState={{ disabled: submitting, busy: submitting }}
             accessibilityLabel={mode === 'signup' ? 'Create account' : 'Sign in'}>
-            <Text style={styles.submitText}>
-              {mode === 'signup' ? 'Create Account' : 'Sign In'}
-            </Text>
+            {submitting ? (
+              <View style={styles.submitLoadingRow}>
+                <ActivityIndicator color="#FFFFFF" size="small" />
+                <Text style={styles.submitText}>
+                  {mode === 'signup' ? 'Creating account...' : 'Signing in...'}
+                </Text>
+              </View>
+            ) : (
+              <Text style={styles.submitText}>
+                {mode === 'signup' ? 'Create Account' : 'Sign In'}
+              </Text>
+            )}
           </Pressable>
 
           <Pressable
@@ -307,6 +374,14 @@ const styles = StyleSheet.create({
   },
   submitBtnPressed: {
     backgroundColor: '#1D4ED8',
+  },
+  submitBtnDisabled: {
+    opacity: 0.7,
+  },
+  submitLoadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   submitText: {
     fontSize: 15,
