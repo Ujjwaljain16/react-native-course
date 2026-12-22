@@ -4,14 +4,14 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
+import FloatingCartBar, { FLOATING_CART_BAR_CLEARANCE } from '@/components/FloatingCartBar';
 import { useCart } from '@/context/CartContext';
 import type { Category } from '@/types/category';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { cartItems } = useCart();
-  const tempTotalCount = cartItems.reduce((sum, item) => sum + item.count, 0);
+  const { totalItems } = useCart();
   const [searchQuery, setSearchQuery] = useState('');
   const trimmedQuery = searchQuery.trim();
 
@@ -66,12 +66,14 @@ export default function HomeScreen() {
             <Text style={styles.badgeText}>Open till 11 PM</Text>
           </View>
         </View>
-        <Text style={styles.location}>
-          📍 Hostel Block C, Main Campus · Basket: {tempTotalCount}
-        </Text>
+        <Text style={styles.location}>📍 Hostel Block C, Main Campus</Text>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          totalItems > 0 && styles.scrollContentWithCart,
+        ]}>
         <View style={styles.searchBox}>
           <Text style={styles.searchIcon}>🔍</Text>
           <TextInput
@@ -132,6 +134,8 @@ export default function HomeScreen() {
           </View>
         )}
       </ScrollView>
+
+      <FloatingCartBar />
     </SafeAreaView>
   );
 }
@@ -180,6 +184,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 20,
+  },
+  scrollContentWithCart: {
+    paddingBottom: 20 + FLOATING_CART_BAR_CLEARANCE,
   },
   searchBox: {
     flexDirection: 'row',

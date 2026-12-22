@@ -5,6 +5,8 @@ import type { Product } from '@/types/product';
 
 type CartContextValue = {
   cartItems: CartItem[];
+  totalItems: number;
+  totalAmount: number;
   addToCart: (product: Product) => void;
   decrementQuantity: (productId: string) => void;
   getProductCount: (productId: string) => number;
@@ -37,8 +39,27 @@ export function decrementCartItem(items: CartItem[], productId: string): CartIte
   );
 }
 
+// Derived from cartItems so totals can never drift out of sync with rows.
+export function calculateCartTotals(items: CartItem[]): {
+  totalItems: number;
+  totalAmount: number;
+} {
+  return items.reduce(
+    (acc, item) => ({
+      totalItems: acc.totalItems + item.count,
+      totalAmount: acc.totalAmount + item.product.price * item.count,
+    }),
+    { totalItems: 0, totalAmount: 0 },
+  );
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  const { totalItems, totalAmount } = useMemo(
+    () => calculateCartTotals(cartItems),
+    [cartItems],
+  );
 
   const addToCart = useCallback((product: Product) => {
     setCartItems((prev) => addCartItem(prev, product));
@@ -57,8 +78,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<CartContextValue>(
-    () => ({ cartItems, addToCart, decrementQuantity, getProductCount }),
-    [cartItems, addToCart, decrementQuantity, getProductCount],
+    () => ({
+      cartItems,
+      totalItems,
+      totalAmount,
+      addToCart,
+      decrementQuantity,
+      getProductCount,
+    }),
+    [cartItems, totalItems, totalAmount, addToCart, decrementQuantity, getProductCount],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
