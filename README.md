@@ -16,7 +16,7 @@ CampusStore is built progressively across all 20 milestones in the same project.
 
 ## Milestone tags
 
-Each tag marks the commit where that assignment was finished:
+All tags point at the latest submitted version, so each one includes the final fixes, screenshots and demos. The table lists what each assignment added:
 
 | Tag | Assignment |
 |---|---|
@@ -40,8 +40,6 @@ Each tag marks the commit where that assignment was finished:
 | `assignment-18` | Protected `/profile` screen with `getSession` + `getUser` |
 | `assignment-19` | Native AsyncStorage session persistence, AppState refresh, logout |
 | `assignment-20` | Integrated QA, export/lint/type checks, updated docs |
-
-Tags 1–5 are from before the project moved into this repo, so browsing them shows CampusStore at the repo root. Tags 6–10 show it in `week-01-02-campusstore/`, its name until it was renamed to `week-01-03-campusstore/` once Week 3 was done.
 
 ## Running a project
 
