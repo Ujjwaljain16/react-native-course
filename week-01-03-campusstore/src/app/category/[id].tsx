@@ -173,7 +173,7 @@ export default function CategoryScreen() {
         }
       />
 
-      <FloatingCartBar />
+      <FloatingCartBar clearSystemNav />
     </SafeAreaView>
   );
 }
