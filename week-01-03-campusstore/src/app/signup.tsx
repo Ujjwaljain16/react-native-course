@@ -1,9 +1,9 @@
 import { Stack, useRouter } from 'expo-router';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +17,7 @@ import { type AuthMode, validateAuthForm } from '@/utils/authValidation';
 import { NOT_CONFIGURED_MESSAGE, supabase } from '../../utils/supabase';
 
 export default function SignupScreen() {
+  const headerHeight = useHeaderHeight();
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>('signup');
   const [fullName, setFullName] = useState('');
@@ -119,7 +120,8 @@ export default function SignupScreen() {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled">
