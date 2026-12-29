@@ -276,6 +276,16 @@ A11–A16 screenshots, taken on the Pixel 8 emulator on 29 Dec 2026:
 |---|---|
 | <img src="docs/screenshots/a16-keyboard.png" width="180"> | <img src="docs/screenshots/a18-guest-redirect.png" width="180"> |
 
+A17–A19 signed-in screenshots (test accounts):
+
+| Wrong password | Offline signup | Profile | Offline retry |
+|---|---|---|---|
+| <img src="docs/screenshots/a17-wrong-password.png" width="180"> | <img src="docs/screenshots/a17-offline-signup.png" width="180"> | <img src="docs/screenshots/a17-signed-in.png" width="180"> | <img src="docs/screenshots/a18-offline-retry.png" width="180"> |
+
+| Second account | After logout | Deep link as guest |
+|---|---|---|
+| <img src="docs/screenshots/a19-second-account.png" width="180"> | <img src="docs/screenshots/a19-after-logout.png" width="180"> | <img src="docs/screenshots/a19-deeplink-guest.png" width="180"> |
+
 ## Milestones
 
 ### Assignment 1: static home
@@ -386,7 +396,7 @@ A11–A16 screenshots, taken on the Pixel 8 emulator on 29 Dec 2026:
   - `npx tsc --noEmit` — verified after updating stale local `.expo/types/router.d.ts` with `/cart`, `/signup`, `/profile`
 - **Database permissions (`database/permissions.sql`):** Both `anon` and `authenticated` roles retain `SELECT`-only grants and read policies; no client role has `INSERT`, `UPDATE`, or `DELETE` privileges on `category` or `products`.
 - **Known limitations / pending on-device QA:**
-  - Signed-in flows (live signup/sign-in, profile, session restart, logout, two-user isolation) have not been run on a device yet: email confirmation is still on for the dev project, so a new signup returns no session.
+  - Not exercised on a device: the no-session signup message (email confirmation is off on the dev project), an expired or revoked session, and repeated taps while a request is pending.
   - A6–A8 dashboard and Postman UI captures are still pending.
   - Known scope boundary: no OTP/email verification flow, password reset, persistent cart, checkout, order creation, or payments.
 
@@ -402,10 +412,14 @@ A11–A16 screenshots, taken on the Pixel 8 emulator on 29 Dec 2026:
 | C6 | A11–A15 | On-device browse → multi-category add → `/cart` → remove, clear cancel/confirm, empty state; reload resets cart; empty category and offline messages | Passed on Pixel 8 emulator, 29 Dec 2026 |
 | AU1 | A16 | Blank, malformed email, short/mismatched signup passwords rejected; spaces preserved in passwords | Automated helper pass |
 | AU2 | A16–A17 | Blank/malformed/short/mismatched input blocked, mode switch, submit button reachable with keyboard open | Passed on emulator, 29 Dec 2026 (after the keyboard fix) |
-| AU2b | A17 | Live signup/sign-in, no-session message, wrong password, offline auth | Pending |
-| AU3 | A18 | Guest tapping account lands on `/signup`; signed-in profile shows server-confirmed user | Guest redirect passed on emulator; signed-in profile pending |
-| AU4 | A19 | Force-close restart keeps session; logout clears cart and blocks Back/deep link; two-user isolation | Pending |
+| AU2b | A17 | Live signup and sign-in, wrong password, offline signup then retry | Passed on emulator, 29 Dec 2026 |
+| AU3 | A18 | Guest tapping account lands on `/signup`; profile shows the signed-in user; offline profile shows Retry and recovers | Passed on emulator, 29 Dec 2026 |
+| AU4 | A19 | Force-stop keeps the session; logout (online and offline) clears the cart; Back and deep link show no profile; a second account sees only its own data | Passed on emulator, 29 Dec 2026 (after the logout fix) |
 | QA1 | A20 | `expo lint`, `expo export --platform web`, secret scan, `tsc --noEmit` | Passed |
 | QA2 | A20 | Guest & authenticated catalogue reads allowed; writes denied | SQL/grants verified in `database/permissions.sql` + prior A8 run |
 
 Device testing on 29 Dec found and fixed two layout bugs on Android: the floating cart bar on category screens was drawn under the system navigation buttons, and the Create Account button stayed half hidden behind the keyboard.
+
+A third bug came out of the signed-in tests: logging out while offline showed "Couldn't sign out" even though the Supabase client had already removed the session, and left the basket in place. The app now checks whether a session remains before reporting a failure.
+
+Confirm email is turned off on the development project so that signup returns a session.
