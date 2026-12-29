@@ -286,6 +286,50 @@ A17–A19 signed-in screenshots (test accounts):
 |---|---|---|
 | <img src="docs/screenshots/a19-second-account.png" width="180"> | <img src="docs/screenshots/a19-after-logout.png" width="180"> | <img src="docs/screenshots/a19-deeplink-guest.png" width="180"> |
 
+### A6–A8 database evidence
+
+Captured on 29 Dec 2026. The requests are the Postman collection in `postman/`, run with Newman (the Postman CLI), with the publishable key hidden. The "API disabled" badge on the policies page appears next to the dashboard's note about custom Data API permissions; the read requests below return 200.
+
+**Schema**
+
+<img src="docs/screenshots/a6-schema.png" width="720">
+
+**Table Editor, including the manually added Highlighter Set**
+
+<img src="docs/screenshots/a7-table-editor.png" width="720">
+
+**LEFT JOIN with COUNT**
+
+<img src="docs/screenshots/a7-sql-join.png" width="720">
+
+**Read policies**
+
+<img src="docs/screenshots/a8-policies.png" width="720">
+
+**Client roles can only select**
+
+<img src="docs/screenshots/a8-grants.png" width="720">
+
+**GET categories**
+
+<img src="docs/screenshots/a8-newman-categories.png" width="720">
+
+**GET products**
+
+<img src="docs/screenshots/a8-newman-products.png" width="720">
+
+**Filter by category**
+
+<img src="docs/screenshots/a8-newman-by-category.png" width="720">
+
+**Under 100, cheapest first**
+
+<img src="docs/screenshots/a8-newman-under-100.png" width="720">
+
+**Price update refused**
+
+<img src="docs/screenshots/a8-newman-patch-denied.png" width="720">
+
 ## Milestones
 
 ### Assignment 1: static home
@@ -397,7 +441,6 @@ A17–A19 signed-in screenshots (test accounts):
 - **Database permissions (`database/permissions.sql`):** Both `anon` and `authenticated` roles retain `SELECT`-only grants and read policies; no client role has `INSERT`, `UPDATE`, or `DELETE` privileges on `category` or `products`.
 - **Known limitations / pending on-device QA:**
   - Not exercised on a device: the no-session signup message (email confirmation is off on the dev project), an expired or revoked session, and repeated taps while a request is pending.
-  - A6–A8 dashboard and Postman UI captures are still pending.
   - Known scope boundary: no OTP/email verification flow, password reset, persistent cart, checkout, order creation, or payments.
 
 ### Test Matrix (A11–A20)
