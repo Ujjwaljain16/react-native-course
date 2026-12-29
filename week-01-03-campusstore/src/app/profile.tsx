@@ -86,8 +86,13 @@ export default function ProfileScreen() {
     try {
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) {
-        setLogoutError(error.message);
-        return;
+        // Local sign-out drops the stored session before calling the server, so
+        // an error can arrive when this device is already signed out.
+        const { data } = await supabase.auth.getSession();
+        if (data.session) {
+          setLogoutError(error.message);
+          return;
+        }
       }
       // Clear both private profile state and the in-memory basket so a
       // subsequent shopper cannot inherit the previous account's items.
