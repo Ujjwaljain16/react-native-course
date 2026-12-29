@@ -258,6 +258,24 @@ Week 3 screenshots were taken on the live Supabase build (the final code; Home d
 | <img src="docs/screenshots/a10-add-alert.png" width="180"> | <img src="docs/screenshots/a10-snacks.png" width="180"> | <img src="docs/screenshots/a10-network-error.png" width="180"> | <img src="docs/screenshots/a10-explore-live.png" width="180"> |
 | ADD placeholder alert | Snacks (3, odd) | Request error | Live counts |
 
+A11–A16 screenshots, taken on the Pixel 8 emulator on 29 Dec 2026:
+
+| Stepper | Rapid taps | Cart bar | Cart |
+|---|---|---|---|
+| <img src="docs/screenshots/a12-stepper.png" width="180"> | <img src="docs/screenshots/a12-rapid.png" width="180"> | <img src="docs/screenshots/a13-floating-bar.png" width="180"> | <img src="docs/screenshots/a14-cart.png" width="180"> |
+
+| Two rows | Clear confirm | Empty cart | Offline |
+|---|---|---|---|
+| <img src="docs/screenshots/a14-cart-two-rows.png" width="180"> | <img src="docs/screenshots/a14-clear-confirm.png" width="180"> | <img src="docs/screenshots/a14-empty-cart.png" width="180"> | <img src="docs/screenshots/a15-offline.png" width="180"> |
+
+| Bad email | Short password | Mismatch | Sign in mode |
+|---|---|---|---|
+| <img src="docs/screenshots/a16-bad-email.png" width="180"> | <img src="docs/screenshots/a16-short-password.png" width="180"> | <img src="docs/screenshots/a16-mismatch.png" width="180"> | <img src="docs/screenshots/a16-signin-mode.png" width="180"> |
+
+| Keyboard open | Guest redirect |
+|---|---|
+| <img src="docs/screenshots/a16-keyboard.png" width="180"> | <img src="docs/screenshots/a18-guest-redirect.png" width="180"> |
+
 ## Milestones
 
 ### Assignment 1: static home
@@ -368,7 +386,8 @@ Week 3 screenshots were taken on the live Supabase build (the final code; Home d
   - `npx tsc --noEmit` — verified after updating stale local `.expo/types/router.d.ts` with `/cart`, `/signup`, `/profile`
 - **Database permissions (`database/permissions.sql`):** Both `anon` and `authenticated` roles retain `SELECT`-only grants and read policies; no client role has `INSERT`, `UPDATE`, or `DELETE` privileges on `category` or `products`.
 - **Known limitations / pending on-device QA:**
-  - During A20 automated verification on 22 Dec 2026, the previously configured Supabase dev host did not resolve from the shell (project may be paused/renamed or offline), and no Android emulator was attached via `adb`. Live device tests and screenshots/demos for A11–A20 (plus A6–A8 dashboard/Postman UI captures) should be recorded once the dev Supabase project is active and an emulator/device is running.
+  - Signed-in flows (live signup/sign-in, profile, session restart, logout, two-user isolation) have not been run on a device yet: email confirmation is still on for the dev project, so a new signup returns no session.
+  - A6–A8 dashboard and Postman UI captures are still pending.
   - Known scope boundary: no OTP/email verification flow, password reset, persistent cart, checkout, order creation, or payments.
 
 ### Test Matrix (A11–A20)
@@ -380,10 +399,13 @@ Week 3 screenshots were taken on the live Supabase build (the final code; Home d
 | C3 | A12 | Rapid +5 after first ADD → count 6; decrement to 0 removes; unknown ID no-op | Automated helper pass |
 | C4 | A13 | ₹50×2 + ₹30×1 → 3 items, ₹130.00; decrement ₹50 → 2 items, ₹80.00 | Automated helper pass |
 | C5 | A14 | ₹80×2 + ₹25×3 → 5 units, 2 rows, ₹235.00; remove ₹80 → ₹75.00 | Automated helper pass |
-| C6 | A11–A15 | On-device browse → multi-category add → `/cart` → clear cancel/confirm → reload resets cart | Pending emulator/device |
+| C6 | A11–A15 | On-device browse → multi-category add → `/cart` → remove, clear cancel/confirm, empty state; reload resets cart; empty category and offline messages | Passed on Pixel 8 emulator, 29 Dec 2026 |
 | AU1 | A16 | Blank, malformed email, short/mismatched signup passwords rejected; spaces preserved in passwords | Automated helper pass |
-| AU2 | A16–A17 | Small-screen keyboard visibility, live signup/sign-in, no-session pending message, wrong password | Pending active Supabase + device |
-| AU3 | A18 | Guest tapping account opens `/signup` without flash; valid session renders server-confirmed user | Pending active Supabase + device |
-| AU4 | A19 | Force-close restart preserves session; logout clears cart & blocks Back/deep-link; 2-user isolation | Pending active Supabase + device |
+| AU2 | A16–A17 | Blank/malformed/short/mismatched input blocked, mode switch, submit button reachable with keyboard open | Passed on emulator, 29 Dec 2026 (after the keyboard fix) |
+| AU2b | A17 | Live signup/sign-in, no-session message, wrong password, offline auth | Pending |
+| AU3 | A18 | Guest tapping account lands on `/signup`; signed-in profile shows server-confirmed user | Guest redirect passed on emulator; signed-in profile pending |
+| AU4 | A19 | Force-close restart keeps session; logout clears cart and blocks Back/deep link; two-user isolation | Pending |
 | QA1 | A20 | `expo lint`, `expo export --platform web`, secret scan, `tsc --noEmit` | Passed |
 | QA2 | A20 | Guest & authenticated catalogue reads allowed; writes denied | SQL/grants verified in `database/permissions.sql` + prior A8 run |
+
+Device testing on 29 Dec found and fixed two layout bugs on Android: the floating cart bar on category screens was drawn under the system navigation buttons, and the Create Account button stayed half hidden behind the keyboard.
