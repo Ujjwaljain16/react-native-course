@@ -330,6 +330,28 @@ Captured on 29 Dec 2026. The requests are the Postman collection in `postman/`, 
 
 <img src="docs/screenshots/a8-newman-patch-denied.png" width="720">
 
+## Demos
+
+Recorded on the Pixel 8 emulator. A6–A8 are database work, shown in the screenshots instead.
+
+| Assignment | Video | Length |
+|---|---|---|
+| 1 | [assignment-1-demo.mp4](demos/assignment-1-demo.mp4) | 0:37 |
+| 2 | [assignment-2-demo.mp4](demos/assignment-2-demo.mp4) | 0:42 |
+| 3 | [assignment-3-demo.mp4](demos/assignment-3-demo.mp4) | 0:39 |
+| 4 | [assignment-4-demo.mp4](demos/assignment-4-demo.mp4) | 0:43 |
+| 5 | [assignment-5-demo.mp4](demos/assignment-5-demo.mp4) | 0:45 |
+| 9 | [assignment-9-demo.mp4](demos/assignment-9-demo.mp4) | 0:52 |
+| 10 | [assignment-10-demo.mp4](demos/assignment-10-demo.mp4) | 0:51 |
+| 11 | [assignment-11-demo.mp4](demos/assignment-11-demo.mp4) | 0:45 |
+| 12 | [assignment-12-demo.mp4](demos/assignment-12-demo.mp4) | 0:43 |
+| 13 | [assignment-13-demo.mp4](demos/assignment-13-demo.mp4) | 0:54 |
+| 14 | [assignment-14-demo.mp4](demos/assignment-14-demo.mp4) | 1:14 |
+| 15 | [assignment-15-demo.mp4](demos/assignment-15-demo.mp4) | 1:11 |
+| 16 | [assignment-16-demo.mp4](demos/assignment-16-demo.mp4) | 0:42 |
+| 17 and 20 | [assignment-17-20-demo.mp4](demos/assignment-17-20-demo.mp4) | 1:03 |
+| 18 and 19 | [assignment-18-19-demo.mp4](demos/assignment-18-19-demo.mp4) | 1:25 |
+
 ## Milestones
 
 ### Assignment 1: static home
